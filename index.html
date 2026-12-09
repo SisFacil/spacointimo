@@ -55,6 +55,7 @@ h2{font-family:var(--serif);font-size:26px;line-height:1.15;margin:0 0 12px;font
 .hello{background:var(--blush);border-radius:0 0 28px 28px;position:relative;overflow:hidden}
 .hello::before,.hello::after{content:'';position:absolute;border-radius:50%;background:rgba(251,250,246,.45);border:1px solid rgba(255,255,255,.6);pointer-events:none}
 .hello::before{width:220px;height:220px;right:6%;top:-70px}
+@media(max-width:600px){.hello::before,.hello::after{display:none}}
 .hello::after{width:120px;height:120px;right:24%;bottom:-50px}
 .hello>*{position:relative}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
