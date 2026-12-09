@@ -457,7 +457,7 @@ const VIEWS={inicio:vInicio,estoque:vEstoque,modelo:vModelo,cadastro:vCadastro,v
 function render(){
  const body=(VIEWS[V.tela]||vInicio)();
  const sec=SEC[V.tela]||'inicio';
- app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE?(SEM_SENHA?`<button class=sair data-a=sair title="Trocar de pessoa">${esc(nomeUso)} · trocar</button>`:'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main>`;
+ app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main>`;
 }
 
 function noCarrinho(m,c,t){return C.filter(i=>i.m===m&&i.cor===c&&i.tam===t).reduce((s,i)=>s+i.q,0)}
@@ -578,7 +578,7 @@ async function inicia(){
  catch(e){app.innerHTML='<p class=band>Não foi possível conectar. Confira a internet e recarregue a página.</p>';return}
  sb=window.supabase.createClient(CFG.url,CFG.key);
  const{data}=await sb.auth.getSession();
- if(SEM_SENHA)nomeUso?entraSemSenha():telaNome();
+ if(SEM_SENHA){nomeUso=nomeUso||'Apresentação';entraSemSenha()}
  else if(!data.session)return telaLogin();
  else entrar();
  window.addEventListener('focus',atualiza);setInterval(atualiza,90000);
