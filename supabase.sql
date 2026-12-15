@@ -24,6 +24,7 @@ create table if not exists public.loja_modelos (
   nome text not null,
   cat text not null default 'Feminino',
   preco numeric(10,2) not null default 0,
+  marca text not null default '',
   sis text not null default '',
   tam text[] not null default '{}',
   cores text[] not null default '{}',
@@ -97,3 +98,6 @@ end $$;
 
 -- Para tirar o acesso de alguém:
 -- delete from public.loja_equipe where user_id = (select id from auth.users where email = 'email@exemplo.com');
+
+-- Para bancos criados antes da coluna marca:
+alter table loja_modelos add column if not exists marca text not null default '';
