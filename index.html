@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spaço Íntimo · Controle</title>
 <meta name="claude:search" content="Protótipo de sistema simples de controle para loja de moda íntima: estoque em grade de cor e tamanho, cadastro de peças com escolha do sistema de medidas, venda em poucos toques, condicional com aviso por tempo e devolução, cadastro de clientes com histórico de compras, menu no topo e tela inicial com peças acabando e últimas vendas lado a lado. Botões grandes e linguagem simples, para quem tem pouca familiaridade com computador. Parecido com um PDV ou sistema de estoque de loja de roupas.">
@@ -177,6 +178,7 @@ label,.lbl{display:block;font-weight:700;margin:4px 0 8px}
 .parcs{list-style:none;padding:0;margin:8px 0 12px}.parcs li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px dashed var(--line)}.parcs b{white-space:nowrap;flex:none}.parcs li>span{flex:1;min-width:0}
 .rec{grid-template-columns:minmax(0,1fr)}.rec .lowb{cursor:default;flex-wrap:wrap}.recb{display:flex;align-items:center;gap:6px;margin-left:8px}.recb .btn{min-height:44px;padding:0 18px}
 .promc{margin:0 0 24px}
+.versao{text-align:center;color:var(--soft);font-size:13px;margin:24px 0 32px}
 .tile.alerta small{color:var(--zero);font-weight:800}
 .n.tem{background:color-mix(in srgb,var(--acc) 10%,var(--card));color:var(--acc)}
 .semcad{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border:2px dashed var(--line);border-radius:14px}
@@ -342,6 +344,8 @@ const ACABA=3;
 // Até a contagem do estoque (janeiro), o estoque serve só como cadastro de produtos:
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
+// Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
+const VERSAO='16/12 · fornecedor';
 const PARC_PADRAO=3,PRIM_PADRAO=30,PRIMS=[15,30,45];
 const FORMAS=['Dinheiro','Pix','Débito','Crédito','Promissória'];
 const CONTAS_SAI=['Compras de mercadoria','Aluguel','Contas da loja (luz, água, internet)','Funcionárias','Retirada da dona','Despesas do dia a dia','Impostos e taxas','Outras saídas'];
@@ -590,7 +594,7 @@ const VIEWS={inicio:vInicio,estoque:vEstoque,modelo:vModelo,cadastro:vCadastro,v
 function render(){
  const body=(VIEWS[V.tela]||vInicio)();
  const sec=SEC[V.tela]||'inicio';
- app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes'],['caixa','Caixa']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main>`;
+ app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes'],['caixa','Caixa']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main><p class=versao>Versão ${VERSAO}</p>`;
 }
 
 function noCarrinho(m,c,t){return C.filter(i=>i.m===m&&i.cor===c&&i.tam===t).reduce((s,i)=>s+i.q,0)}
