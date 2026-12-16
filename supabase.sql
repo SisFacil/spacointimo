@@ -75,7 +75,15 @@ create table if not exists public.loja_lancamentos (
   tipo text not null check (tipo in ('entrada','saida')),
   conta text not null,
   valor numeric(10,2) not null check (valor >= 0),
-  descr text not null default ''
+  descr text not null default '',
+  forn bigint,
+  forn_nome text not null default ''
+);
+-- Fornecedores (cadastro rápido no lançamento de saídas).
+create table if not exists public.loja_fornecedores (
+  id bigint primary key,
+  nome text not null,
+  obs text not null default ''
 );
 
 -- 3) Quem alterou e quando (base para o controle por funcionária no futuro).
@@ -90,7 +98,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos'] loop
+  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores'] loop
     execute format('alter table public.%I add column if not exists alterado_em timestamptz not null default now()', t);
     execute format('alter table public.%I add column if not exists alterado_por uuid', t);
     execute format('drop trigger if exists loja_marca_alteracao on public.%I', t);
@@ -116,3 +124,5 @@ end $$;
 alter table loja_modelos add column if not exists marca text not null default '';
 alter table loja_vendas add column if not exists parcelas jsonb not null default '[]';
 alter table loja_condicionais add column if not exists prazo int not null default 5;
+alter table loja_lancamentos add column if not exists forn bigint;
+alter table loja_lancamentos add column if not exists forn_nome text not null default '';

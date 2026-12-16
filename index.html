@@ -250,13 +250,13 @@ function exemplo(){
 }
 const CFG=window.LOJA_CFG||{};
 let ONLINE=false,sb=null;
-const vazio=()=>({coresExtra:[],fotos:[],modelos:[],vendas:[],clientes:[],conds:[],lanc:[]});
+const vazio=()=>({coresExtra:[],fotos:[],modelos:[],vendas:[],clientes:[],conds:[],lanc:[],forn:[]});
 let db=vazio();
 // ids grandes: nunca repetem entre aparelhos. Exemplos usam ids abaixo de 1000.
 let ultId=0;const nid=()=>{let n=Date.now()*1000+Math.floor(Math.random()*1000);if(n<=ultId)n=ultId+1;return ultId=n};
 const ehExemplo=x=>x.id<1000;
 function arruma(d){
- for(const k of ['coresExtra','fotos','modelos','vendas','clientes','conds','lanc'])if(!Array.isArray(d[k]))d[k]=[];
+ for(const k of ['coresExtra','fotos','modelos','vendas','clientes','conds','lanc','forn'])if(!Array.isArray(d[k]))d[k]=[];
  d.clientes.forEach(c=>{if(c.tel){c.extras={...(c.extras||{}),telefone:c.tel}}delete c.tel;c.extras=c.extras||{};c.endereco=c.endereco||'';c.obs=c.obs||''});
  return d;
 }
@@ -275,9 +275,10 @@ const T={
  clientes:{t:'loja_clientes',to:c=>({id:c.id,nome:c.nome,endereco:c.endereco||'',obs:c.obs||'',extras:c.extras||{}}),from:r=>({id:+r.id,nome:r.nome,endereco:r.endereco||'',obs:r.obs||'',extras:r.extras||{}})},
  vendas:{t:'loja_vendas',to:v=>({id:v.id,dia:v.dia,hora:v.hora,pag:v.pag,cli:v.cli||null,cli_nome:v.cliNome||'',cond:v.cond||null,itens:v.itens,parcelas:v.parc||[]}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',pag:r.pag||'',cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',cond:r.cond?+r.cond:0,itens:r.itens||[],parc:r.parcelas||[]})},
  conds:{t:'loja_condicionais',to:c=>({id:c.id,cli:c.cli||null,cli_nome:c.cliNome||'',dia:c.dia,hora:c.hora,fechado:!!c.fechado,fim:c.fim||null,ficou:c.ficou||0,itens:c.itens,prazo:c.prazo||PRAZO_COND}),from:r=>({id:+r.id,cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',dia:r.dia,hora:r.hora||'',fechado:!!r.fechado,fim:r.fim||'',ficou:r.ficou||0,itens:r.itens||[],prazo:r.prazo||PRAZO_COND})},
- lanc:{t:'loja_lancamentos',to:l=>({id:l.id,dia:l.dia,hora:l.hora||'',tipo:l.tipo,conta:l.conta,valor:l.valor,descr:l.descr||''}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',tipo:r.tipo,conta:r.conta,valor:+r.valor,descr:r.descr||''})}
+ lanc:{t:'loja_lancamentos',to:l=>({id:l.id,dia:l.dia,hora:l.hora||'',tipo:l.tipo,conta:l.conta,valor:l.valor,descr:l.descr||'',forn:l.forn||null,forn_nome:l.fornNome||''}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',tipo:r.tipo,conta:r.conta,valor:+r.valor,descr:r.descr||'',forn:r.forn?+r.forn:0,fornNome:r.forn_nome||''})},
+ forn:{t:'loja_fornecedores',to:f=>({id:f.id,nome:f.nome,obs:f.obs||''}),from:r=>({id:+r.id,nome:r.nome,obs:r.obs||''})}
 };
-const ORDEM=['coresExtra','modelos','clientes','vendas','conds','lanc'];
+const ORDEM=['coresExtra','modelos','clientes','vendas','conds','forn','lanc'];
 let enviado={},pend=false,fila=Promise.resolve(),stMsg='',tentaDeNovo=0;
 function linhas(){const out={};for(const n of ORDEM)for(const x of db[n]||[]){const r=T[n].to(x),id=T[n].key?r[T[n].key]:r.id;out[n+':'+id]=[n,id,r,JSON.stringify(r)]}return out}
 function marcaEnviado(){enviado={};const l=linhas();for(const k in l)enviado[k]=[l[k][0],l[k][1],l[k][3]]}
@@ -460,7 +461,7 @@ function vCaixa(){
  <div class=nums><div><b>${brl(te)}</b><span>entrou ${nomeP}</span></div><div><b>${brl(ts)}</b><span>saiu ${nomeP}</span></div><div><b class="${te-ts<0?'zero':''}">${brl(te-ts)}</b><span>saldo ${nomeP}</span></div></div>
  ${aPrazo?`<p class=note>Vendido a prazo ${nomeP}: <b>${brl(aPrazo)}</b> em nota promissória. Esse valor entra no caixa quando a cliente pagar cada parcela.</p>`:''}
  <div class=duo><section><h2>Entradas</h2>${linhasT(ent)}</section><section><h2>Saídas</h2>${linhasT(sai)}</section></div>
- <h2 style="margin-top:28px">Lançamentos ${nomeP}</h2>${ls.length?`<ul class="low rec">${ls.slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).map(l=>`<li class=lowb><span class=vh>${esc(l.dia===hoje()?l.hora:fmtDia(l.dia).slice(0,5))}</span><span class=vt><strong>${esc(l.conta)}</strong>${l.descr?`<small>${esc(l.descr)}</small>`:''}</span><b class="${l.tipo==='saida'?'zero':''}">${l.tipo==='saida'?'− ':'+ '}${brl(l.valor)}</b><button class=link data-a=excluirLanc data-id=${l.id} aria-label="Apagar lançamento">apagar</button></li>`).join('')}</ul>`:'<p class=empty>Nenhum lançamento. Use “+ Lançar saída” para registrar aluguel, compras, contas…</p>'}
+ <h2 style="margin-top:28px">Lançamentos ${nomeP}</h2>${ls.length?`<ul class="low rec">${ls.slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).map(l=>`<li class=lowb><span class=vh>${esc(l.dia===hoje()?l.hora:fmtDia(l.dia).slice(0,5))}</span><span class=vt><strong>${esc(l.conta)}</strong>${l.fornNome||l.descr?`<small>${esc([l.fornNome,l.descr].filter(Boolean).join(' · '))}</small>`:''}</span><b class="${l.tipo==='saida'?'zero':''}">${l.tipo==='saida'?'− ':'+ '}${brl(l.valor)}</b><button class=link data-a=excluirLanc data-id=${l.id} aria-label="Apagar lançamento">apagar</button></li>`).join('')}</ul>`:'<p class=empty>Nenhum lançamento. Use “+ Lançar saída” para registrar aluguel, compras, contas…</p>'}
  </section>`)}
 function vReceber(){
  const ab=abertasP(),h=hoje(),s7=somaDias(h,7),atr=ab.filter(x=>x.p.venc<h),prox=ab.filter(x=>x.p.venc>=h&&x.p.venc<=s7),dep=ab.filter(x=>x.p.venc>s7),sm=l=>brl(l.reduce((a,x)=>a+x.p.valor,0));
@@ -472,10 +473,21 @@ function vReceber(){
  ${dep.length?`<h2 style="margin-top:24px">Mais para frente</h2>${listaParc(dep)}`:''}
  ${rec.length?`<h2 style="margin-top:24px">Recebidas por último</h2><ul class="low rec">${rec.slice(0,8).map(({v,p,i})=>`<li class=lowb><span class=vh>${esc(fmtDia(p.pago).slice(0,5))}</span><span class=vt><strong>${esc(v.cliNome)}</strong>Parcela ${p.n} de ${v.parc.length} · ${esc(p.forma||'Dinheiro')}</span><b>${brl(p.valor)}</b><button class=link data-a=desfazRec data-id=${v.id} data-n=${i}>desfazer</button></li>`).join('')}</ul>`:''}
  </section>`)}
+function fornBox(){
+ const f=V.forn&&db.forn.find(x=>x.id===V.forn);
+ if(f)return `<div class=lbl>Fornecedor</div><div class=clisel><b>${esc(f.nome)}</b><button class=link data-a=tiraForn>trocar</button></div>`;
+ return `<label for=lforn>Fornecedor <span class=note>(opcional)</span></label><input id=lforn class=inp value="${esc(V.fTxt||'')}" placeholder="Digite o nome ou toque num fornecedor abaixo" autocomplete=off><div id=forns class=clis>${sugForn(V.fTxt||'')}</div>`}
+function sugForn(txt){
+ const q=txt.trim().toLowerCase(),fs=db.forn.filter(f=>!q||f.nome.toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).slice(0,6);
+ const novo=q&&!db.forn.some(f=>f.nome.toLowerCase()===q)?`<button class="clib novo" data-a=cadForn>+ Cadastrar “${esc(txt.trim())}”</button>`:'';
+ return fs.map(f=>`<button class=clib data-a=escolheForn data-id=${f.id}>${esc(f.nome)}</button>`).join('')+novo+(!db.forn.length&&!q?'<p class=note>Nenhum fornecedor ainda. Digite o nome para cadastrar.</p>':'')}
+// Guarda o que já foi digitado antes de redesenhar a tela.
+function guardaLanc(){const g=id=>{const e=$(id);return e?e.value:undefined};V.lv=g('#l_valor')??V.lv;V.ld=g('#l_desc')??V.ld;V.ldia=g('#l_dia')??V.ldia;const f=g('#lforn');if(f!==undefined)V.fTxt=f}
 function vLancar(){
  const sai=V.tipo!=='entrada',cs=sai?CONTAS_SAI:CONTAS_ENT,ct=V.conta&&cs.includes(V.conta)?V.conta:'';
  return ladoCx(sai?'saida':'entrada',`<section class="band form"><h1>${sai?'Lançar saída':'Lançar entrada'}</h1><p class=sub>${sai?'Dinheiro que saiu da loja: aluguel, compras, contas…':'Dinheiro que entrou e não é venda.'} As vendas entram sozinhas.</p>
  <div class=step><div class=lbl>${sai?'Com o quê?':'De onde veio?'}</div><div class=chips>${cs.map(c=>`<button class="chip ${ct===c?'on':''}" data-a=conta data-v="${esc(c)}" aria-pressed=${ct===c}>${esc(c)}</button>`).join('')}</div>
+ ${sai?fornBox():''}
  <label for=l_valor>Valor (R$)</label><input id=l_valor class=inp inputmode=decimal placeholder="Ex.: 150,00" autocomplete=off value="${esc(V.lv||'')}">
  <label for=l_desc>Descrição <span class=note>(opcional)</span></label><input id=l_desc class=inp placeholder="${sai?'Ex.: conta de luz de dezembro':'Ex.: troco trazido de casa'}" autocomplete=off value="${esc(V.ld||'')}">
  <label for=l_dia>Data</label><input id=l_dia class=inp type=date value="${esc(V.ldia||hoje())}"></div>
@@ -644,10 +656,15 @@ const A={
  cadPend:(b,id)=>{const r=(b.dataset.k==='c'?db.conds:db.vendas).find(x=>x.id===id),i=r&&r.itens[+b.dataset.n];if(!i)return;D={...novoDraft(),nome:i.nome,preco:(+i.preco).toFixed(2).replace('.',',')};go('cadastro',{pend:{k:b.dataset.k,id,n:+b.dataset.n}});toast('Ajuste o nome, escolha tamanhos e cores e salve.')},
  feitoPend:(b,id)=>{const r=(b.dataset.k==='c'?db.conds:db.vendas).find(x=>x.id===id),i=r&&r.itens[+b.dataset.n];if(!i)return;const s=snap();i.feito=true;save();render();toast('Marcada como cadastrada.',s)},
  caixa:b=>go('caixa',{per:b.dataset.per||'dia'}),receber:()=>go('receber'),lancar:b=>go('lancar',{tipo:b.dataset.tipo||'saida'}),
- conta:b=>{V.conta=b.dataset.v;V.lv=$('#l_valor').value;V.ld=$('#l_desc').value;V.ldia=$('#l_dia').value;render()},
+ conta:b=>{guardaLanc();V.conta=b.dataset.v;render()},
+ escolheForn:(b,id)=>{guardaLanc();V.forn=id;V.fTxt='';render()},
+ tiraForn:()=>{guardaLanc();V.forn=0;render();$('#lforn')?.focus()},
+ cadForn:()=>{guardaLanc();const n=(V.fTxt||'').trim().replace(/\s+/g,' ');if(!n)return;const f={id:nid(),nome:n,obs:''};db.forn.push(f);save();V.forn=f.id;V.fTxt='';render();toast(`Fornecedor ${f.nome} cadastrado.`)},
  salvarLanc:()=>{const vs=$('#l_valor').value.trim(),valor=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs),dia=$('#l_dia').value||hoje();
   if(!V.conta)return toast(V.tipo==='entrada'?'Escolha de onde veio o dinheiro.':'Escolha com o que foi a saída.');if(!(valor>0))return toast('Escreva o valor.');
-  const s=snap(),l={id:nid(),dia,hora:hora(),tipo:V.tipo==='entrada'?'entrada':'saida',conta:V.conta,valor:Math.round(valor*100)/100,descr:$('#l_desc').value.trim()};db.lanc.push(l);save();go('caixa',{per:dia===hoje()?'dia':'mes'});toast(`${l.tipo==='saida'?'Saída':'Entrada'} de ${brl(l.valor)} lançada.`,s)},
+  const s=snap();let f=V.forn&&db.forn.find(x=>x.id===V.forn);const ft=($('#lforn')?.value||'').trim().replace(/\s+/g,' ');
+  if(!f&&ft&&V.tipo!=='entrada'){f=db.forn.find(x=>x.nome.toLowerCase()===ft.toLowerCase());if(!f){f={id:nid(),nome:ft,obs:''};db.forn.push(f)}}
+  const l={id:nid(),dia,hora:hora(),tipo:V.tipo==='entrada'?'entrada':'saida',conta:V.conta,valor:Math.round(valor*100)/100,descr:$('#l_desc').value.trim(),forn:f?f.id:0,fornNome:f?f.nome:''};db.lanc.push(l);save();go('caixa',{per:dia===hoje()?'dia':'mes'});toast(`${l.tipo==='saida'?'Saída':'Entrada'} de ${brl(l.valor)} lançada.`,s)},
  excluirLanc:(b,id)=>{const l=db.lanc.find(x=>x.id===id);if(!l)return;pergunta(`Apagar o lançamento <b>${esc(l.conta)}</b> de ${brl(l.valor)}?`,'Apagar',()=>{const s=snap();db.lanc=db.lanc.filter(x=>x!==l);save();render();toast('Lançamento apagado.',s)})},
  receberP:(b,id)=>{const v=db.vendas.find(x=>x.id===id),p=v&&v.parc[+b.dataset.n];if(!p)return;R=null;
   dlg.innerHTML=`<div class=box role=dialog aria-modal=true aria-label="Receber parcela"><h2>Receber parcela ${p.n} de ${v.parc.length}</h2><p><b>${esc(v.cliNome)}</b> · ${brl(p.valor)} · vencimento ${esc(fmtDia(p.venc))}</p><div class=lbl>Como ela pagou?</div><div class=acts>${['Dinheiro','Pix','Débito','Crédito'].map(f=>`<button class="btn main" data-f="${f}">${f}</button>`).join('')}</div><div class=acts><button class=btn id=dNo>Cancelar</button></div></div>`;
@@ -682,6 +699,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='busca'){const q=t.value.toLowerCase().trim();document.querySelectorAll('main [data-n]').forEach(c=>c.hidden=!c.dataset.n.includes(q))}
  else if(t.id==='vcli'){V.cliTxt=t.value;$('#clis').innerHTML=sugestoes(t.value)}
+ else if(t.id==='lforn'){V.fTxt=t.value;$('#forns').innerHTML=sugForn(t.value)}
  else if(t.dataset.f&&D)D[t.dataset.f]=t.value;
  else if(t.classList.contains('qi')&&V.tela==='cadastro')D.estoque[t.dataset.k]=t.value;
 });

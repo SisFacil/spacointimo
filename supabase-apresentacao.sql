@@ -7,7 +7,7 @@
 do $$
 declare t text;
 begin
-  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos'] loop
+  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores'] loop
     execute format('grant select, insert, update, delete on table public.%I to anon', t);
     execute format('drop policy if exists loja_apresentacao on public.%I', t);
     execute format('create policy loja_apresentacao on public.%I for all to anon using (true) with check (true)', t);
@@ -20,7 +20,7 @@ end $$;
 -- do $$
 -- declare t text;
 -- begin
---   foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos'] loop
+--   foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores'] loop
 --     execute format('drop policy if exists loja_apresentacao on public.%I', t);
 --     execute format('revoke all on table public.%I from anon', t);
 --   end loop;
