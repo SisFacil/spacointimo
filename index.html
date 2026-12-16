@@ -602,11 +602,14 @@ const A={
  tiraCli:()=>{V.cli=0;V.cliTxt='';render();$('#vcli')?.focus()},
  escolheCli:(b,id)=>{V.cli=id;V.cliTxt='';render()},
  cadCliRapido:()=>{const n=(V.cliTxt||'').trim().replace(/\s+/g,' ');if(!n)return;R=null;
-  dlg.innerHTML=`<div class=box role=dialog aria-modal=true aria-label="Cadastrar cliente"><h2>Cadastrar cliente</h2>${SEM_SENHA?'<p class=aviso>Sistema em teste: use dados inventados.</p>':''}<label for=q_nome>Nome completo</label><input id=q_nome class=inp value="${esc(n)}" autocomplete=off><label for=q_tel>WhatsApp</label><input id=q_tel class=inp inputmode=tel placeholder="Ex.: (11) 98765-4321" autocomplete=off><label for=q_cpf>CPF</label><input id=q_cpf class=inp inputmode=numeric placeholder="000.000.000-00" autocomplete=off><p class=note>Endereço e aniversário podem ser colocados depois, em Clientes.</p><div class=acts><button class="btn main" id=dOk>Cadastrar</button><button class=btn id=dNo>Cancelar</button></div></div>`;
+  dlg.innerHTML=`<div class=box role=dialog aria-modal=true aria-label="Cadastrar cliente"><h2>Cadastrar cliente</h2>${SEM_SENHA?'<p class=aviso>Sistema em teste: use dados inventados.</p>':''}<label for=q_nome>Nome completo</label><input id=q_nome class=inp value="${esc(n)}" autocomplete=off><label for=q_tel>WhatsApp <span class=note>(opcional)</span></label><input id=q_tel class=inp inputmode=tel placeholder="Ex.: (11) 98765-4321" autocomplete=off><label for=q_cpf>CPF <span class=note>(opcional)</span></label><input id=q_cpf class=inp inputmode=numeric placeholder="000.000.000-00" autocomplete=off><p class=note>Só o nome é obrigatório agora. O resto pode ser completado depois, em Clientes.</p><div class=acts><button class="btn main" id=dOk>Cadastrar</button><button class=btn id=dNo>Cancelar</button></div></div>`;
   dlg.hidden=false;$('#q_tel').focus();$('#dNo').onclick=()=>dlg.hidden=true;
-  $('#dOk').onclick=()=>{const val={nome:$('#q_nome').value.trim().replace(/\s+/g,' '),telefone:$('#q_tel').value,cpf:$('#q_cpf').value},erro=confereCli(val);if(erro)return toast(erro);
-   if(db.clientes.some(x=>dig(x.extras?.cpf)===dig(val.cpf)))return toast('Já existe uma cliente com este CPF.');
-   const c={id:nid(),nome:val.nome,endereco:'',obs:'',extras:{telefone:fmtTel(val.telefone),cpf:fmtCpf(val.cpf)}};db.clientes.push(c);save();dlg.hidden=true;V.cli=c.id;V.cliTxt='';render();toast(`${c.nome} cadastrada.`)}},
+  $('#dOk').onclick=()=>{const val={nome:$('#q_nome').value.trim().replace(/\s+/g,' '),telefone:$('#q_tel').value.trim(),cpf:$('#q_cpf').value.trim()},td=dig(val.telefone).replace(/^55(?=\d{10,11}$)/,'');
+   if(!val.nome)return toast('Escreva o nome da cliente.');
+   if(val.telefone&&(td.length<10||td.length>11))return toast('Confira o WhatsApp: precisa do DDD. Ou deixe em branco.');
+   if(val.cpf&&!cpfOk(val.cpf))return toast('Confira o CPF. Ou deixe em branco.');
+   if(val.cpf&&db.clientes.some(x=>dig(x.extras?.cpf)===dig(val.cpf)))return toast('Já existe uma cliente com este CPF.');
+   const c={id:nid(),nome:val.nome,endereco:'',obs:'',extras:{telefone:val.telefone?fmtTel(val.telefone):'',cpf:val.cpf?fmtCpf(val.cpf):''}};db.clientes.push(c);save();dlg.hidden=true;V.cli=c.id;V.cliTxt='';render();toast(`${c.nome} cadastrada.`)}},
  cadastro:()=>{D=novoDraft();go('cadastro')},
  modelo:(b,id)=>go('modelo',{id}),
  ajuste:()=>{V.ajuste=true;render()},
