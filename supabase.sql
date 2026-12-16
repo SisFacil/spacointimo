@@ -51,7 +51,9 @@ create table if not exists public.loja_vendas (
   cli bigint references public.loja_clientes(id) on delete set null,
   cli_nome text not null default '',
   cond bigint,
-  itens jsonb not null default '[]'
+  itens jsonb not null default '[]',
+  -- Nota promissória: lista de parcelas [{n, venc, valor, pago, forma}]
+  parcelas jsonb not null default '[]'
 );
 create table if not exists public.loja_condicionais (
   id bigint primary key,
@@ -62,7 +64,18 @@ create table if not exists public.loja_condicionais (
   fechado boolean not null default false,
   fim date,
   ficou int not null default 0,
-  itens jsonb not null default '[]'
+  itens jsonb not null default '[]',
+  prazo int not null default 5
+);
+-- Caixa: saídas (aluguel, compras…) e outras entradas, por plano de contas.
+create table if not exists public.loja_lancamentos (
+  id bigint primary key,
+  dia date not null,
+  hora text not null default '',
+  tipo text not null check (tipo in ('entrada','saida')),
+  conta text not null,
+  valor numeric(10,2) not null check (valor >= 0),
+  descr text not null default ''
 );
 
 -- 3) Quem alterou e quando (base para o controle por funcionária no futuro).
@@ -77,7 +90,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais'] loop
+  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos'] loop
     execute format('alter table public.%I add column if not exists alterado_em timestamptz not null default now()', t);
     execute format('alter table public.%I add column if not exists alterado_por uuid', t);
     execute format('drop trigger if exists loja_marca_alteracao on public.%I', t);
@@ -99,5 +112,7 @@ end $$;
 -- Para tirar o acesso de alguém:
 -- delete from public.loja_equipe where user_id = (select id from auth.users where email = 'email@exemplo.com');
 
--- Para bancos criados antes da coluna marca:
+-- Para bancos criados antes destas colunas:
 alter table loja_modelos add column if not exists marca text not null default '';
+alter table loja_vendas add column if not exists parcelas jsonb not null default '[]';
+alter table loja_condicionais add column if not exists prazo int not null default 5;
