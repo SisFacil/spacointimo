@@ -345,7 +345,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='16/12 · fornecedor';
+const VERSAO='26/12 · cores da nota';
 const PARC_PADRAO=3,PRIM_PADRAO=30,PRIMS=[15,30,45];
 const FORMAS=['Dinheiro','Pix','Débito','Crédito','Promissória'];
 const CONTAS_SAI=['Compras de mercadoria','Aluguel','Contas da loja (luz, água, internet)','Funcionárias','Retirada da dona','Despesas do dia a dia','Impostos e taxas','Outras saídas'];
@@ -531,7 +531,7 @@ function vCadastro(){
   <div class=chips>${Object.entries(SIS).map(([k,v])=>chip('sis',k,D.sis===k,v.nome)).join('')}</div>
   ${D.sis==='livre'?`<label for=f_livre>Escreva os tamanhos, separados por vírgula</label><input id=f_livre class=inp data-f=livre value="${esc(D.livre)}" placeholder="Ex.: 1, 2, 3" autocomplete=off>`:''}
   ${s&&s.t.length>1?`<div class=lbl>Quais tamanhos esta peça tem? <button class=link data-a=todos>marcar todos</button></div><div class=chips>${s.t.map(t=>chip('tam',t,D.tam.includes(t))).join('')}</div>`:''}</div>
- <div class=step><h2>Cores</h2><p class=note>Toque em todas as cores que este modelo tem.</p><div class=chips>${allCores().map(([n,h])=>chip('cor',n,D.cores.includes(n),'',h)).join('')}</div>
+ <div class=step><h2>Cores</h2><p class=note>Toque em todas as cores que este modelo tem.</p><div class=chips>${D.cores.filter(n=>!allCores().some(c=>c[0]===n)).map(n=>chip('cor',n,true,'',corBg(n))).join('')}${allCores().map(([n,h])=>chip('cor',n,D.cores.includes(n),'',h)).join('')}</div>
   <div class=addc><label for=f_nc class=sr>Nome da outra cor</label><input id=f_nc class=inp placeholder="Outra cor (ex.: Azul bebê)" autocomplete=off><input id=f_hex type=color value="#8fbce0" aria-label="Escolher o tom da cor"><button class=btn data-a=novaCor>Adicionar cor</button></div></div>
  <div class=step><h2>${CONTROLA_QTD?'Quantas peças tem agora':'Como fica a grade'}</h2>${!CONTROLA_QTD?'<p class=note>A quantidade de cada uma será contada a partir de janeiro.</p>':''}${tams.length&&D.cores.length?grade({tam:tams,cores:D.cores,estoque:D.estoque},CONTROLA_QTD?'ajuste':'ver'):'<p class=empty>Escolha os tamanhos e as cores acima para a grade aparecer aqui.</p>'}</div>
  <div class=acts><button class="btn main" data-a=salvarPeca>Salvar peça</button><button class=btn data-a=estoque>Cancelar</button></div></section>`);
