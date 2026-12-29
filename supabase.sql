@@ -309,3 +309,38 @@ begin
   return r.tabela;
 end $$;
 alter table public.loja_envelopes add column if not exists esperado numeric;
+-- 9) Contas a pagar (dez/2026)
+create table if not exists public.loja_contas (
+  id bigint primary key,
+  forn bigint,
+  forn_nome text not null default '',
+  descr text not null default '',
+  categoria text not null default '',
+  valor numeric not null default 0,
+  venc date not null,
+  pago jsonb
+);
+alter table public.loja_contas add column if not exists alterado_em timestamptz not null default now();
+alter table public.loja_contas add column if not exists alterado_por uuid;
+drop trigger if exists loja_marca_alteracao on public.loja_contas;
+create trigger loja_marca_alteracao before insert or update on public.loja_contas for each row execute function public.loja_marca_alteracao();
+drop trigger if exists loja_registra on public.loja_contas;
+create trigger loja_registra after insert or update or delete on public.loja_contas for each row execute function public.loja_registra();
+alter table public.loja_contas enable row level security;
+revoke all on table public.loja_contas from anon;
+grant select, insert, update, delete on table public.loja_contas to authenticated;
+drop policy if exists loja_equipe_tudo on public.loja_contas;
+create policy loja_equipe_tudo on public.loja_contas for all to authenticated using (public.loja_sou_da_equipe()) with check (public.loja_sou_da_equipe());
+create or replace function public.loja_restaurar(h bigint) returns text
+language plpgsql security definer set search_path = public
+as $$
+declare r public.loja_historico;
+begin
+  if public.loja_papel() not in ('admin','dona') then raise exception 'sem permissao'; end if;
+  select * into r from public.loja_historico where id = h;
+  if r.id is null or r.acao <> 'delete' then raise exception 'nada para restaurar'; end if;
+  if r.tabela not in ('loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores','loja_envelopes','loja_conciliacao','loja_contas') then raise exception 'tabela'; end if;
+  execute format('insert into public.%I select * from jsonb_populate_record(null::public.%I, $1) on conflict do nothing', r.tabela, r.tabela) using r.antes;
+  update public.loja_historico set restaurado_em = now() where id = h;
+  return r.tabela;
+end $$;
