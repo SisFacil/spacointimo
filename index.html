@@ -354,7 +354,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='30/12 · textos';
+const VERSAO='30/12 · caixa único';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora',loja:'Balcão'};
 const SO={usuarios:'a',redefSenha:'a',backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad'};
@@ -481,57 +481,59 @@ function vClienteForm(){
 // ---- Caixa
 const ladoCx=(ativo,c)=>{const a=atrasadasP().length,pc=db.env.filter(e=>e.fechado&&!e.conf).length,cv=db.contas.filter(x=>!x.pago&&x.venc<=hoje()).length;return side('Menu do caixa',[
  ...(gestor()?[['caixa','resumo','Resumo do caixa'],['adm','adm',`Caixa administrativo${pc?` <span class=badge>${pc}</span>`:''}`],['conc','conc','Conciliação (Pix e cartão)']]:[]),
- ['envelope','envelope',gestor()?'Caixa de cada uma':PAPEL==='loja'?'Selecione o caixa':'Meu caixa'],['receber','receber',`A receber${a?` <span class=badge>${a}</span>`:''}`],['contas','contas',`Contas a pagar${cv?` <span class=badge>${cv}</span>`:''}`],['fornecedores','fornecedores','Fornecedores'],['lancar','saida',gestor()?'+ Lançar saída':'+ Pagar / Retirar','add','data-tipo=saida'],...(gestor()?[['lancar','entrada','+ Lançar entrada','','data-tipo=entrada']]:[])],ativo,c)};
+ ['envelope','envelope','Caixa da loja'],['receber','receber',`A receber${a?` <span class=badge>${a}</span>`:''}`],['contas','contas',`Contas a pagar${cv?` <span class=badge>${cv}</span>`:''}`],['fornecedores','fornecedores','Fornecedores'],['lancar','saida',gestor()?'+ Lançar saída':'+ Pagar / Retirar','add','data-tipo=saida'],...(gestor()?[['lancar','entrada','+ Lançar entrada','','data-tipo=entrada']]:[])],ativo,c)};
 // ---- Caixa de cada uma (o dinheiro fica num envelope próprio na gaveta); no fim do dia fecha e vai para o caixa administrativo.
+// Desde 30/12/2026 a loja usa um caixa só (CX). Caixas antigos por pessoa continuam no histórico.
+const CX='Loja',cxNome=p=>p===CX?'Caixa da loja':'Caixa '+p;
 const envDe=(p,d)=>db.env.find(e=>e.pessoa===p&&e.dia===d);
 const envAberto=p=>{const e=envDe(p,hoje());return e&&!e.fechado?e:null};
 function envCalc(pessoa,dia,e){
- const vs=db.vendas.filter(v=>v.dia===dia&&(v.vend||'')===pessoa&&forma(v.pag)==='Dinheiro'),ps=[];
- db.vendas.forEach(v=>(v.parc||[]).forEach(p=>{if(p.pago===dia&&(p.forma||'Dinheiro')==='Dinheiro'&&(p.quem||'')===pessoa)ps.push({v,p})}));
+ const ok=x=>pessoa===CX||(x||'')===pessoa,vs=db.vendas.filter(v=>v.dia===dia&&ok(v.vend)&&forma(v.pag)==='Dinheiro'),ps=[];
+ db.vendas.forEach(v=>(v.parc||[]).forEach(p=>{if(p.pago===dia&&(p.forma||'Dinheiro')==='Dinheiro'&&ok(p.quem))ps.push({v,p})}));
  const ls=e?db.lanc.filter(l=>l.origem==='env:'+e.id):[];
  const vendas=vs.reduce((a,v)=>a+totalV(v),0),parc=ps.reduce((a,x)=>a+x.p.valor,0),ent=ls.filter(l=>l.tipo==='entrada').reduce((a,l)=>a+l.valor,0),sai=ls.filter(l=>l.tipo==='saida').reduce((a,l)=>a+l.valor,0),abre=e?e.abre:0;
  return{vs,ps,ls,abre,vendas,parc,ent,sai,esp:Math.round((abre+vendas+parc+ent-sai)*100)/100}}
 const difTxt=d=>Math.abs(d)<0.005?'<b class=ok>Bateu</b>':d>0?`<b>Sobrou ${brl(d)}</b>`:`<b class=zero>Faltou ${brl(-d)}</b>`;
-const envPessoa=()=>PAPEL==='vendedora'?nomeUso:(EQUIPE.length?(EQUIPE.includes(V.p_)?V.p_:''):(nomeUso||''));
+const envPessoa=()=>CX;
 function vEnvelope(){
  const p=envPessoa(),h=hoje(),e=envDe(p,h),c=envCalc(p,h,e);
  if(!p)return ladoCx('envelope',`<section class=band><h1>Selecione o caixa</h1><p class=sub>Selecione o caixa para abrir, consultar ou fechar.</p><div class=chips>${EQUIPE.map(n=>`<button class="chip big" data-a=envQuem data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${(()=>{const ab=db.env.filter(x=>x.dia===h);return ab.length?`<h2 style="margin-top:24px">Hoje</h2><ul class=parcs>${ab.map(x=>`<li><span>Caixa ${esc(x.pessoa)}</span><b>${x.fechado?'fechado':'aberto'}</b></li>`).join('')}</ul>`:''})()}</section>`);
- const quem=PAPEL!=='vendedora'&&EQUIPE.length>1?`<div class=chips style="margin-bottom:14px">${EQUIPE.map(n=>`<button class="chip ${p===n?'on':''}" data-a=envQuem data-n="${esc(n)}" aria-pressed=${p===n}>${esc(n)}</button>`).join('')}</div>`:'';
+ const quem=false?`<div class=chips style="margin-bottom:14px">${EQUIPE.map(n=>`<button class="chip ${p===n?'on':''}" data-a=envQuem data-n="${esc(n)}" aria-pressed=${p===n}>${esc(n)}</button>`).join('')}</div>`:'';
  const mov=[...c.vs.map(v=>({h:v.hora,t:'Venda'+(v.cliNome?' · '+v.cliNome:''),v:totalV(v)})),...c.ps.map(x=>({h:'',t:`Parcela ${x.p.n} · ${x.v.cliNome}`,v:x.p.valor})),...c.ls.map(l=>({h:l.hora,t:l.conta+(l.descr?' · '+l.descr:''),v:l.tipo==='saida'?-l.valor:l.valor}))];
  const lista=mov.length?`<ul class=parcs>${mov.map(m=>`<li><span>${esc(m.h?m.h+' · ':'')}${esc(m.t)}</span><b class="${m.v<0?'zero':''}">${m.v<0?'− ':'+ '}${brl(Math.abs(m.v))}</b></li>`).join('')}</ul>`:'<p class=empty>Nenhum dinheiro hoje ainda.</p>';
- const nums=`<div class=nums><div><b>${brl(c.abre)}</b><span>troco</span></div><div><b>${brl(c.vendas+c.parc+c.ent)}</b><span>entrou em dinheiro</span></div><div><b class=zero>${brl(c.sai)}</b><span>pagamentos e retiradas</span></div><div><b>${brl(c.esp)}</b><span>deve ter no envelope</span></div></div>`;
+ const nums=`<div class=nums><div><b>${brl(c.abre)}</b><span>troco</span></div><div><b>${brl(c.vendas+c.parc+c.ent)}</b><span>entrou em dinheiro</span></div><div><b class=zero>${brl(c.sai)}</b><span>pagamentos e retiradas</span></div><div><b>${brl(c.esp)}</b><span>deve ter no caixa</span></div></div>`;
  let corpo;
- if(!e)corpo=`<p class=sub>O caixa de hoje ainda não foi aberto.${c.vendas+c.parc?` Já tem <b>${brl(c.vendas+c.parc)}</b> em dinheiro de hoje para ele.`:''}</p><div class=step style="max-width:360px"><label for=e_troco>Troco colocado no envelope deste caixa (R$)</label><input id=e_troco class=inp inputmode=decimal value="0,00" autocomplete=off></div><div class=acts><button class="btn main" data-a=envAbrir>Abrir caixa</button></div>`;
- else if(!e.fechado)corpo=`<p class=sub>Aberto às ${esc(e.hAbre)}. Dinheiro de vendas e parcelas entra sozinho. Para pagar alguma coisa com o dinheiro deste caixa, use “Pagar / Retirar”.</p>${nums}<div class=acts><button class="btn main" data-a=lancar data-tipo=saida data-o="env:${e.id}">Pagar / Retirar</button><button class=btn data-a=envFechar>Fechar caixa</button></div><h2 style="margin-top:24px">Movimento de hoje</h2>${lista}`;
+ if(!e)corpo=`<p class=sub>O caixa de hoje ainda não foi aberto.${c.vendas+c.parc?` Já tem <b>${brl(c.vendas+c.parc)}</b> em dinheiro de hoje para ele.`:''}</p><div class=step style="max-width:360px"><label for=e_troco>Troco inicial do caixa (R$)</label><input id=e_troco class=inp inputmode=decimal value="${esc(V.trc??'0,00')}" autocomplete=off></div>${quemUI('data-a=vendQuem data-n')}<div class=acts><button class="btn main" data-a=envAbrir>Abrir caixa</button></div>`;
+ else if(!e.fechado)corpo=`<p class=sub>Aberto às ${esc(e.hAbre)}. Dinheiro de vendas e parcelas entra sozinho. Para pagamentos com o dinheiro do caixa, use “Pagar / Retirar”.</p>${nums}<div class=acts><button class="btn main" data-a=lancar data-tipo=saida data-o="env:${e.id}">Pagar / Retirar</button><button class=btn data-a=envFechar>Fechar caixa</button></div><h2 style="margin-top:24px">Movimento de hoje</h2>${lista}`;
  else corpo=`<p class=sub>Fechado às ${esc(e.hFecha)}. Contou <b>${brl(e.contado)}</b>; devia ter <b>${brl(c.esp)}</b>. ${difTxt(e.contado-c.esp)}.</p><p class=note>${e.conf?`Conferido por ${esc(e.conf.por)} no caixa administrativo: ${brl(e.conf.valor)}.`:'Aguardando conferência no caixa administrativo.'}</p>${Math.abs(c.esp-envFim(e))>0.005?`<div class=alertaBox><span>Depois do fechamento entrou ou saiu dinheiro deste caixa (${brl(c.esp-envFim(e))}).</span></div>`:''}<h2 style="margin-top:24px">Movimento de hoje</h2>${lista}`;
  const ant=db.env.filter(x=>x.pessoa===p&&x.dia!==h).sort((a,b)=>b.dia.localeCompare(a.dia)).slice(0,10);
- return ladoCx('envelope',`<section class=band><h1>${PAPEL==='vendedora'?'Meu caixa':'Caixa '+esc(p)}</h1>${quem}${corpo}
+ return ladoCx('envelope',`<section class=band><h1>${esc(cxNome(p))}</h1>${quem}${corpo}
  ${ant.length?`<h2 style="margin-top:28px">Dias anteriores</h2><ul class=parcs>${ant.map(x=>{const cx=envCalc(p,x.dia,x);return `<li><span>${esc(fmtDia(x.dia))} · ${x.fechado?`contou ${brl(x.contado)} · ${x.conf?'conferido':'aguardando conferência'}`:'<b class=zero>não foi fechado</b>'}</span>${x.fechado?difTxt(x.contado-cx.esp):''}</li>`}).join('')}</ul>`:''}</section>`)}
 // valor esperado guardado no fechamento (para avisar se mexeram depois)
 const envFim=e=>e.espF??e.contado;
 // ---- Caixa administrativo
 function admMov(){const o=[];
- db.env.filter(e=>e.conf).forEach(e=>o.push({d:e.conf.dia,h:e.conf.hora||'',t:`Caixa ${e.pessoa} (${fmtDia(e.dia).slice(0,5)})`,v:e.conf.valor,det:e.conf.obs||''}));
+ db.env.filter(e=>e.conf).forEach(e=>o.push({d:e.conf.dia,h:e.conf.hora||'',t:`${cxNome(e.pessoa)} (${fmtDia(e.dia).slice(0,5)})`,v:e.conf.valor,det:e.conf.obs||''}));
  db.lanc.filter(l=>l.origem==='adm').forEach(l=>o.push({d:l.dia,h:l.hora,t:l.conta+(l.fornNome?' · '+l.fornNome:'')+(l.descr?' · '+l.descr:''),v:l.tipo==='saida'?-l.valor:l.valor}));
  return o.sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h))}
-function semEnvelope(){const o={};db.vendas.forEach(v=>{if(forma(v.pag)==='Dinheiro'&&v.vend&&!envDe(v.vend,v.dia)){const k=v.vend+'|'+v.dia;o[k]=(o[k]||0)+totalV(v)}});return Object.entries(o).map(([k,v])=>{const[p,d]=k.split('|');return{p,d,v}}).filter(x=>x.d<hoje())}
+function semEnvelope(){const o={};db.vendas.forEach(v=>{if(forma(v.pag)==='Dinheiro'&&!envDe(CX,v.dia)&&!(v.vend&&envDe(v.vend,v.dia))){const k='Caixa|'+v.dia;o[k]=(o[k]||0)+totalV(v)}});return Object.entries(o).map(([k,v])=>{const[p,d]=k.split('|');return{p,d,v}}).filter(x=>x.d<hoje())}
 function vAdm(){
  const mov=admMov(),saldo=mov.reduce((a,m)=>a+m.v,0),pend=db.env.filter(e=>e.fechado&&!e.conf).sort((a,b)=>a.dia.localeCompare(b.dia)),sem=semEnvelope();
  return ladoCx('adm',`<section class=band><h1>Caixa administrativo</h1><p class=sub>Para onde vai o dinheiro dos caixas depois de fechado e conferido. Só administrador e dona veem.</p>
  <div class=nums><div><b>${brl(saldo)}</b><span>saldo em dinheiro</span></div><div><b>${pend.length}</b><span>${pend.length==1?'caixa para conferir':'caixas para conferir'}</span></div></div>
  <div class=acts><button class="btn main" data-a=lancar data-tipo=saida data-o=adm>Pagar com o caixa administrativo</button><button class=btn data-a=lancar data-tipo=saida data-o=adm data-c="${TRANSF}">Depositar no banco</button><button class=btn data-a=lancar data-tipo=entrada data-o=adm>+ Entrada</button></div>
- ${sem.length?`<div class=alertaBox><span><b>Dinheiro sem caixa:</b> ${sem.map(x=>`${esc(x.p)} em ${esc(fmtDia(x.d).slice(0,5))} (${brl(x.v)})`).join(', ')}. Essas vendas em dinheiro não entraram em nenhum caixa (o caixa do dia não foi aberto).</span></div>`:''}
- <h2 style="margin-top:24px">Caixas para conferir</h2>${pend.length?`<ul class="low rec">${pend.map(e=>{const c=envCalc(e.pessoa,e.dia,e);return `<li class=lowb><span class=vh>${esc(fmtDia(e.dia).slice(0,5))}</span><span class=vt><strong>${esc(e.pessoa)}</strong><small>contou ${brl(e.contado)} · devia ter ${brl(c.esp)}</small></span><button class="btn main" data-a=conferir data-id=${e.id}>Conferir</button></li>`}).join('')}</ul>`:'<p class=empty>Nenhum caixa esperando.</p>'}
+ ${sem.length?`<div class=alertaBox><span><b>Dinheiro sem caixa:</b> ${sem.map(x=>`${esc(x.p)} em ${esc(fmtDia(x.d).slice(0,5))} (${brl(x.v)})`).join(', ')}. Vendas em dinheiro de dias em que o caixa não foi aberto.</span></div>`:''}
+ <h2 style="margin-top:24px">Caixas para conferir</h2>${pend.length?`<ul class="low rec">${pend.map(e=>{const c=envCalc(e.pessoa,e.dia,e);return `<li class=lowb><span class=vh>${esc(fmtDia(e.dia).slice(0,5))}</span><span class=vt><strong>${esc(cxNome(e.pessoa))}</strong><small>contou ${brl(e.contado)} · devia ter ${brl(c.esp)}</small></span><button class="btn main" data-a=conferir data-id=${e.id}>Conferir</button></li>`}).join('')}</ul>`:'<p class=empty>Nenhum caixa esperando.</p>'}
  <h2 style="margin-top:24px">Movimento</h2>${mov.length?`<ul class=parcs>${mov.slice(0,40).map(m=>`<li><span>${esc(fmtDia(m.d).slice(0,5))} · ${esc(m.t)}${m.det?` <small class=note>(${esc(m.det)})</small>`:''}</span><b class="${m.v<0?'zero':''}">${m.v<0?'− ':'+ '}${brl(Math.abs(m.v))}</b></li>`).join('')}</ul>`:'<p class=empty>Nada ainda.</p>'}
  </section>`)}
 // ---- Contas a pagar e fornecedores
-const origNome=o=>o==='adm'?'Caixa administrativo':o==='banco'?'Banco':o&&o.startsWith('env:')?'Caixa '+((db.env.find(e=>'env:'+e.id===o)||{}).pessoa||''):'—';
+const origNome=o=>o==='adm'?'Caixa administrativo':o==='banco'?'Banco':o&&o.startsWith('env:')?cxNome((db.env.find(e=>'env:'+e.id===o)||{}).pessoa||''):'—';
 const numBR=vs=>{vs=String(vs||'').trim();return parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs)};
 const brIn=v=>(+v||0).toFixed(2).replace('.',',');
 const envPor=og=>db.env.find(e=>'env:'+e.id===og);
 function saldoOrig(og){if(og==='banco')return Infinity;if(og==='adm')return admMov().reduce((a,m)=>a+m.v,0);const e=envPor(og);return e?envCalc(e.pessoa,e.dia,e).esp:0}
 // Na baixa de uma conta qualquer um escolhe de onde saiu: o caixa aberto de qualquer pessoa, o administrativo ou o banco.
-function origensConta(){const h=hoje(),o=db.env.filter(e=>e.dia===h&&!e.fechado).sort((a,b)=>a.pessoa.localeCompare(b.pessoa,'pt-BR')).map(e=>['env:'+e.id,'Caixa '+e.pessoa]);o.push(['adm','Caixa administrativo'],['banco','Banco (Pix ou transferência)']);return o}
+function origensConta(){const h=hoje(),o=db.env.filter(e=>e.dia===h&&!e.fechado).sort((a,b)=>a.pessoa.localeCompare(b.pessoa,'pt-BR')).map(e=>['env:'+e.id,cxNome(e.pessoa)]);o.push(['adm','Caixa administrativo'],['banco','Banco (Pix ou transferência)']);return o}
 function pagaConta(c,v,og,dia){
  const l={id:nid(),dia,hora:hora(),tipo:'saida',conta:c.cat||'Compras de mercadoria',valor:Math.round(v*100)/100,descr:c.descr||'',forn:c.forn||0,fornNome:c.fornNome||'',origem:og,quem:quemTag()};
  db.lanc.push(l);
@@ -788,7 +790,7 @@ function nomeItem(h){const r=h.depois||h.antes||{};switch(h.tabela){
  case 'loja_lancamentos':return (r.conta||'')+' · '+brl(+r.valor||0);
  case 'loja_condicionais':return 'de '+(r.cli_nome||'cliente');
  case 'loja_contas':return (r.forn_nome||'')+' · '+brl(+r.valor||0);
- case 'loja_envelopes':return 'de '+r.pessoa+' ('+fmtDia(r.dia).slice(0,5)+')';
+ case 'loja_envelopes':return (r.pessoa===CX?'da loja':'de '+r.pessoa)+' ('+fmtDia(r.dia).slice(0,5)+')';
  case 'loja_conciliacao':return (r.forma||'')+' de '+fmtDia(r.dia||'').slice(0,5)+' · '+brl(+r.valor||0);
  default:return r.nome||''}}
 const CAMPO={nome:'nome',marca:'marca',cat:'categoria',preco:'preço',sis:'sistema de tamanhos',tam:'tamanhos',cores:'cores',endereco:'endereço',obs:'observação',valor:'valor',conta:'conta',descr:'descrição',dia:'dia',pag:'pagamento'};
@@ -930,13 +932,13 @@ const A={
  envQuem:b=>{V.p_=b.dataset.n;render()},
  orig:b=>{guardaLanc();V.orig=b.dataset.v;render()},
  vendQuemL:b=>{guardaLanc();VEND=b.dataset.n;render()},
- envAbrir:()=>{const p=envPessoa();if(envDe(p,hoje()))return;const vs=$('#e_troco').value.trim(),v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs)||0;const s=snap();db.env.push({id:nid(),pessoa:p,dia:hoje(),abre:Math.round(v*100)/100,hAbre:hora(),fechado:false,contado:null,hFecha:'',conf:null,quem:p+'|'+Date.now()});save();render();toast(`Caixa ${p} aberto.`,s)},
+ envAbrir:()=>{const p=envPessoa();if(envDe(p,hoje()))return;V.trc=$('#e_troco').value;if(semQuem())return toast(QUEM_MSG);const vs=$('#e_troco').value.trim(),v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs)||0;const s=snap();db.env.push({id:nid(),pessoa:p,dia:hoje(),abre:Math.round(v*100)/100,hAbre:hora(),fechado:false,contado:null,hFecha:'',conf:null,quem:quemTag()});VEND='';save();render();toast('Caixa aberto.',s)},
  envFechar:()=>{const p=envPessoa(),e=envAberto(p);if(!e)return;const c=envCalc(p,e.dia,e);R=null;
-  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Fechar o caixa ${esc(p)}</h2><p>Conte o dinheiro do envelope deste caixa e escreva quanto tem.</p><label for=dCont>Quanto tem no envelope (R$)</label><input id=dCont class=inp inputmode=decimal autocomplete=off><div class=acts><button class="btn main" id=dOk>Fechar caixa</button><button class=btn id=dNo>Cancelar</button></div></div>`;dlg.hidden=false;$('#dCont').focus();$('#dNo').onclick=()=>dlg.hidden=true;
-  $('#dOk').onclick=()=>{const vs=$('#dCont').value.trim();if(!vs)return $('#dCont').focus();const v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs);if(!(v>=0))return $('#dCont').focus();const s=snap();e.contado=Math.round(v*100)/100;e.espF=c.esp;e.fechado=true;e.hFecha=hora();e.quem=p+'|'+Date.now();dlg.hidden=true;save();render();const d=e.contado-c.esp;toast(Math.abs(d)<0.005?'Caixa fechado: bateu certinho.':d>0?`Caixa fechado: sobrou ${brl(d)}.`:`Caixa fechado: faltou ${brl(-d)}.`,s)}},
+  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Fechar o caixa</h2><p>Conte o dinheiro do caixa e informe o valor.</p><label for=dCont>Valor contado (R$)</label><input id=dCont class=inp inputmode=decimal autocomplete=off>${quemUI('data-dq')}<p class=err id=dErr hidden></p><div class=acts><button class="btn main" id=dOk>Fechar caixa</button><button class=btn id=dNo>Cancelar</button></div></div>`;VEND='';dlg.hidden=false;ligaQuem();$('#dCont').focus();$('#dNo').onclick=()=>dlg.hidden=true;
+  $('#dOk').onclick=()=>{const vs=$('#dCont').value.trim();if(!vs)return $('#dCont').focus();if(semQuem()){$('#dErr').textContent=QUEM_MSG;$('#dErr').hidden=false;return}const v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs);if(!(v>=0))return $('#dCont').focus();const s=snap();e.contado=Math.round(v*100)/100;e.espF=c.esp;e.fechado=true;e.hFecha=hora();e.quem=quemTag();VEND='';dlg.hidden=true;save();render();const d=e.contado-c.esp;toast(Math.abs(d)<0.005?'Caixa fechado: valor conferido.':d>0?`Caixa fechado: sobrou ${brl(d)}.`:`Caixa fechado: faltou ${brl(-d)}.`,s)}},
  conferir:(b,id)=>{const e=db.env.find(x=>x.id===id);if(!e)return;R=null;
   dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Conferir o caixa ${esc(e.pessoa)}</h2><p>${esc(fmtDia(e.dia))}: ela contou <b>${brl(e.contado)}</b>. Conte de novo e confirme o valor que está entrando no caixa administrativo.</p><label for=dCont>Valor conferido (R$)</label><input id=dCont class=inp inputmode=decimal autocomplete=off value="${String(e.contado.toFixed(2)).replace('.',',')}"><label for=dObs>Observação <span class=note>(se deu diferença)</span></label><input id=dObs class=inp autocomplete=off><div class=acts><button class="btn main" id=dOk>Confirmar</button><button class=btn id=dNo>Cancelar</button></div></div>`;dlg.hidden=false;$('#dCont').focus();$('#dNo').onclick=()=>dlg.hidden=true;
-  $('#dOk').onclick=()=>{const vs=$('#dCont').value.trim(),v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs);if(!(v>=0))return $('#dCont').focus();const s=snap();e.conf={por:nomeUso,dia:hoje(),hora:hora(),valor:Math.round(v*100)/100,obs:$('#dObs').value.trim()};dlg.hidden=true;save();render();toast(`Caixa ${e.pessoa} conferido: ${brl(e.conf.valor)} no caixa administrativo.`,s)}},
+  $('#dOk').onclick=()=>{const vs=$('#dCont').value.trim(),v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs);if(!(v>=0))return $('#dCont').focus();const s=snap();e.conf={por:nomeUso,dia:hoje(),hora:hora(),valor:Math.round(v*100)/100,obs:$('#dObs').value.trim()};dlg.hidden=true;save();render();toast(`${cxNome(e.pessoa)} conferido: ${brl(e.conf.valor)} no caixa administrativo.`,s)}},
  concOk:b=>{const[d,f]=b.dataset.k.split('|');const s=snap();db.conc.push({id:b.dataset.k,dia:d,forma:f,valor:+b.dataset.v,por:nomeUso,quando:hoje()+' '+hora()});save();render();toast(`${f} de ${fmtDia(d).slice(0,5)} conferido.`,s)},
  concTira:b=>{const s=snap();db.conc=db.conc.filter(x=>x.id!==b.dataset.k);save();render();toast('Conferência desfeita.',s)},
  conta:b=>{guardaLanc();V.conta=b.dataset.v;render()},
@@ -963,7 +965,7 @@ const A={
   const it=C.find(i=>i.m===m.id&&i.cor===c&&i.tam===t);it?it.q++:C.push({m:m.id,cor:c,tam:t,q:1});render();toast(`${nm(m)} ${c} ${t} foi para a sacola.`)},
  mais:b=>{const i=C[+b.dataset.x],m=byId(i.m);if(CONTROLA_QTD&&m&&noCarrinho(i.m,i.cor,i.tam)>=(+m.estoque[key(i.cor,i.tam)]||0))return toast('Não tem mais dessa na loja.');i.q++;render()},
  menos:b=>{const x=+b.dataset.x;if(--C[x].q<=0)C.splice(x,1);render()},
- vendQuem:b=>{VEND=b.dataset.n;render()},
+ vendQuem:b=>{const t=$('#e_troco');if(t)V.trc=t.value;VEND=b.dataset.n;render()},
  precoIt:b=>{const i=C[+b.dataset.x];if(!i)return;R=null;const t=itP0(i);
   dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Preço nesta venda</h2><p><b>${esc(itN(i))}</b>${i.av?'':` · ${esc(i.cor)} · ${esc(i.tam)}`}<br>Preço da tabela: ${brl(t)} cada.</p><label for=dPr>Preço de cada peça nesta venda (R$)</label><input id=dPr class=inp inputmode=decimal autocomplete=off value="${brIn(itP(i))}"><p class=note>Muda só nesta venda. Para mudar o preço da peça de vez, use “Editar peça” no Estoque.</p><p class=err id=dErr hidden>Escreva um valor válido.</p><div class=acts><button class="btn main" id=dOk>Usar este preço</button>${i.pr!=null?'<button class=btn id=dTab>Voltar ao preço da tabela</button>':''}<button class=btn id=dNo>Cancelar</button></div></div>`;
   dlg.hidden=false;$('#dPr').select();$('#dNo').onclick=()=>dlg.hidden=true;if($('#dTab'))$('#dTab').onclick=()=>{delete i.pr;dlg.hidden=true;render()};
