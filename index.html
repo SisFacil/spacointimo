@@ -346,10 +346,10 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='29/12 · perfis';
+const VERSAO='29/12 · vendedora edita';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
-const SO={backup:'a',limpar:'a',carregarEx:'a',excluir:'ad',excluirCli:'ad',excluirLanc:'ad',desfazRec:'ad',editar:'ad',cores:'ad',trocaCor:'ad'};
+const SO={backup:'a',limpar:'a',carregarEx:'a',excluir:'ad',excluirCli:'ad',excluirLanc:'ad',desfazRec:'ad'};
 let PAPEL='admin';{const q=new URLSearchParams(location.search).get('perfil');if(q&&PAPEIS[q])PAPEL=q}
 const pode=a=>!SO[a]||SO[a].includes(PAPEL[0]);
 const PARC_PADRAO=3,PRIM_PADRAO=30,PRIMS=[15,30,45];
