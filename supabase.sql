@@ -413,3 +413,6 @@ insert into public.loja_pessoas (nome, ordem) values ('Inez',1),('Caroline',2),(
 create or replace function public.loja_equipe_nomes() returns setof text
 language sql stable security definer set search_path = public
 as $$ select nome from public.loja_pessoas where public.loja_sou_da_equipe() and ativo order by ordem, nome $$;
+-- 14) Desconto da venda e contagens de turno do caixa (29/12/2026)
+alter table public.loja_vendas add column if not exists desconto numeric not null default 0;
+alter table public.loja_envelopes add column if not exists contagens jsonb not null default '[]'::jsonb;
