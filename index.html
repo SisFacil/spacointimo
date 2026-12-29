@@ -354,10 +354,10 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='30/12 · preço na venda';
+const VERSAO='30/12 · usuários';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
-const SO={backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad',envQuem:'ad'};
+const SO={usuarios:'a',redefSenha:'a',backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad',envQuem:'ad'};
 const gestor=()=>PAPEL!=='vendedora';
 let PAPEL='admin';{const q=new URLSearchParams(location.search).get('perfil');if(q&&PAPEIS[q])PAPEL=q}
 const pode=a=>!SO[a]||SO[a].includes(PAPEL[0]);
@@ -388,7 +388,7 @@ function acabando(){
  baixo.sort((a,b)=>a.n-b.n);const LIM=12,todos=V.lowTodos,mostra=todos?baixo:baixo.slice(0,LIM);
  return baixo.length?`<p class=note>${baixo.filter(b=>!b.n).length} esgotados · ${baixo.filter(b=>b.n).length} com ${ACABA} peças ou menos</p><ul class=low>${mostra.map(b=>`<li><button class=lowb data-a=modelo data-id=${b.m.id}><span class=sw style="background:${esc(corBg(b.c))}"></span><span class=vt>${esc(nm(b.m))} · ${esc(b.c)} · ${esc(b.t)}</span><b class="${b.n?'warn':'zero'}">${b.n?'resta '+b.n:'esgotado'}</b></button></li>`).join('')}</ul>${baixo.length>LIM?`<button class="btn lowmais" data-a=lowTodos>${todos?'Mostrar menos':'Ver todos ('+baixo.length+')'}</button>`:''}`:'<p class=empty>Nada acabando por enquanto.</p>';
 }
-const SEC={contas:'caixa',fornecedores:'caixa',envelope:'caixa',adm:'caixa',conc:'caixa',historico:'inicio',cores:'estoque',pendentes:'estoque',caixa:'caixa',receber:'caixa',lancar:'caixa',inicio:'inicio',venda:'inicio',condicional:'inicio',estoque:'estoque',modelo:'estoque',cadastro:'estoque',clientes:'clientes',cliente:'clientes',clienteForm:'clientes'};
+const SEC={usuarios:'usuarios',contas:'caixa',fornecedores:'caixa',envelope:'caixa',adm:'caixa',conc:'caixa',historico:'inicio',cores:'estoque',pendentes:'estoque',caixa:'caixa',receber:'caixa',lancar:'caixa',inicio:'inicio',venda:'inicio',condicional:'inicio',estoque:'estoque',modelo:'estoque',cadastro:'estoque',clientes:'clientes',cliente:'clientes',clienteForm:'clientes'};
 let ignoreHash=false;
 const novoDraft=()=>({nome:'',marca:'',preco:'',cat:'Feminino',sis:'',tam:[],livre:'',cores:[],estoque:{}});
 
@@ -801,12 +801,19 @@ function vHist(){
  <div class=chips style="margin-bottom:18px">${[['imp','Exclusões e mudanças'],['tudo','Tudo, inclusive vendas e cadastros']].map(([k,t])=>`<button class="chip ${(V.f||'imp')===k?'on':''}" data-a=histFiltro data-f=${k} aria-pressed=${(V.f||'imp')===k}>${t}</button>`).join('')}</div>
  ${l.length?`<ul class=histl>${l.map(({h,x})=>`<li class="lowb ${x.tipo}${h.id>visto&&h.user_id!==ME?' novo':''}"><span class=vh>${esc(quando(h))}</span><span class=vt><strong>${esc(h.quem||'Sistema')}</strong> ${esc(x.txt)}${x.det?`<small>${x.det.map(esc).join('<br>')}</small>`:''}</span>${h.acao==='delete'?(h.restaurado_em?'<span class=note>restaurado</span>':`<button class="btn" data-a=restaurar data-id=${h.id}>Restaurar</button>`):''}</li>`).join('')}</ul>`:'<p class=empty>Nada por aqui ainda.</p>'}
  </section>`}
-const VIEWS={contas:vContas,fornecedores:vForn,envelope:vEnvelope,adm:vAdm,conc:vConc,historico:vHist,inicio:vInicio,estoque:vEstoque,modelo:vModelo,cadastro:vCadastro,venda:vVenda,condicional:vVenda,clientes:vClientes,cliente:vCliente,clienteForm:vClienteForm,caixa:vCaixa,receber:vReceber,lancar:vLancar,pendentes:vPend,cores:vCores};
+// ---- Usuários (só o administrador): ver a equipe e redefinir senha
+let USU=null;
+async function carregaUsu(){const{data,error}=await sb.rpc('loja_usuarios');USU=error?[]:data||[];render()}
+const quandoU=t=>{if(!t)return 'nunca entrou';const d=new Date(t),p=x=>String(x).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)} às ${p(d.getHours())}:${p(d.getMinutes())}`};
+function vUsu(){if(!ONLINE)return '<section class=band><h1>Usuários</h1><p class=empty>Só no sistema online.</p></section>';if(USU===null){carregaUsu();return '<section class=band><h1>Usuários</h1><p>Carregando…</p></section>'}
+ return `<section class=band><h1>Usuários</h1><p class=sub>Quem usa o sistema. “Redefinir senha” faz a senha voltar a ser <b>123456</b>, e a pessoa cria uma nova no próximo acesso.</p>
+ <ul class="low rec">${USU.map(u=>`<li class=lowb><span class=vt><strong>${esc(u.nome)}</strong><small>${esc(PAPEIS[u.papel]||u.papel)} · login: ${esc(u.nome)} · ${u.troca_senha?'<b class=zero>ainda com a senha inicial</b>':'senha própria'} · último acesso: ${esc(quandoU(u.ultimo_acesso))}</small></span>${u.user_id===ME?'<span class=note>você</span>':`<button class=btn data-a=redefSenha data-u="${esc(u.user_id)}" data-n="${esc(u.nome)}">Redefinir senha</button>`}</li>`).join('')}</ul></section>`}
+const VIEWS={usuarios:vUsu,contas:vContas,fornecedores:vForn,envelope:vEnvelope,adm:vAdm,conc:vConc,historico:vHist,inicio:vInicio,estoque:vEstoque,modelo:vModelo,cadastro:vCadastro,venda:vVenda,condicional:vVenda,clientes:vClientes,cliente:vCliente,clienteForm:vClienteForm,caixa:vCaixa,receber:vReceber,lancar:vLancar,pendentes:vPend,cores:vCores};
 function render(){
  if(!gestor()&&['caixa','adm','conc'].includes(V.tela))V={tela:'envelope'};
  const body=(VIEWS[V.tela]||vInicio)();
  const sec=SEC[V.tela]||'inicio';
- app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes'],['caixa','Caixa']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE&&!SEM_SENHA?`<button class=sino data-a=historico aria-label="Histórico de mudanças">Histórico${histNovos?` <b>${histNovos}</b>`:''}</button>`:''}${ONLINE&&(!SEM_SENHA||PAPEL!=='admin')?`<span class=quem>${esc(nomeUso)}<small>${PAPEIS[PAPEL]}</small></span>`:''}${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main><p class=versao>Versão ${VERSAO}${pode('backup')?' · <button class=link data-a=backup>Baixar cópia de segurança</button>':''}</p>`;
+ app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes'],['caixa','Caixa'],...(ONLINE&&PAPEL==='admin'?[['usuarios','Usuários']]:[])].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE&&!SEM_SENHA?`<button class=sino data-a=historico aria-label="Histórico de mudanças">Histórico${histNovos?` <b>${histNovos}</b>`:''}</button>`:''}${ONLINE&&(!SEM_SENHA||PAPEL!=='admin')?`<span class=quem>${esc(nomeUso)}<small>${PAPEIS[PAPEL]}</small></span>`:''}${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main><p class=versao>Versão ${VERSAO}${pode('backup')?' · <button class=link data-a=backup>Baixar cópia de segurança</button>':''}</p>`;
  app.querySelectorAll('[data-a]').forEach(e=>{if(!pode(e.dataset.a))e.remove()});
 }
 
@@ -819,7 +826,7 @@ const A={
   const s=snap(),itens=C.map(itemVenda);
   const pc=itens.reduce((a,i)=>a+i.q,0);db.conds.push({id:nid(),cli:cl.id,cliNome:cl.nome,dia:hoje(),hora:hora(),fechado:false,itens,prazo:V.prazo||PRAZO_COND});C=[];save();go('inicio');toast(`Condicional registrada: ${pc} ${pc==1?'peça':'peças'} com ${cl.nome}.`,s)},
  devolver:(b,id)=>{const c=db.conds.find(x=>x.id===id);if(!c)return;R={c,f:c.itens.map(()=>0),p:{}};desenhaDev();dlg.hidden=false;dlg.querySelector('#dNo')?.focus()},
- tab:b=>go(b.dataset.t==='caixa'&&!gestor()?'envelope':b.dataset.t),clientes:()=>go('clientes'),cliente:(b,id)=>go('cliente',{id}),clienteForm:(b,id)=>go('clienteForm',{id}),
+ tab:b=>{if(b.dataset.t==='usuarios')USU=null;go(b.dataset.t==='caixa'&&!gestor()?'envelope':b.dataset.t)},clientes:()=>go('clientes'),cliente:(b,id)=>go('cliente',{id}),clienteForm:(b,id)=>go('clienteForm',{id}),
  salvarCli:(b,id)=>{const val={};CAMPOS.filter(f=>f.ativo).forEach(f=>val[f.k]=$('#cf_'+f.k).value.trim().replace(/\s+/g,' '));
   const erro=confereCli(val);if(erro)return toast(erro);const nome=val.nome;val.cpf=fmtCpf(val.cpf);val.telefone=fmtTel(val.telefone);
   if(db.clientes.some(x=>x.id!==id&&dig(x.extras?.cpf)===dig(val.cpf)))return toast('Já existe uma cliente com este CPF.');
@@ -881,6 +888,7 @@ const A={
     const e={};Object.entries(m.estoque||{}).forEach(([k,v])=>{const i=k.indexOf('|'),c=k.slice(0,i),t=k.slice(i+1),nk=key(c===old?n:c,t);e[nk]=(+e[nk]||0)+(+v||0)});m.estoque=e});
    [...db.vendas,...db.conds].forEach(r=>r.itens.forEach(i=>{if(i.cor===old&&i.m)i.cor=n}));
    dlg.hidden=true;save();render();toast(`Cor trocada em ${q} peça${q>1?'s':''}.`,s)}},
+ redefSenha:b=>{const u=b.dataset.u,n=b.dataset.n;pergunta(`Redefinir a senha de <b>${esc(n)}</b>? A senha volta a ser <b>123456</b> e ela vai criar uma nova no próximo acesso.`,'Redefinir senha',async()=>{const{error}=await sb.rpc('loja_redefinir_senha',{uid:u});if(error)return toast('Não deu para redefinir. Tente de novo.');USU=null;render();toast(`Senha de ${n} redefinida para 123456.`)})},
  historico:async()=>{V={tela:'historico',f:'imp',visto:histVisto()};render();await carregaHist();if(HIST.length)localStorage.setItem('lojaHistVisto.'+nomeUso,HIST[0].id);histNovos=0;render()},
  histFiltro:b=>{V.f=b.dataset.f;render()},
  restaurar:(b,id)=>{const h=HIST.find(x=>x.id===id);if(!h)return;pergunta(`Trazer de volta ${esc(TAB_NOME[h.tabela]||'o registro')} <b>${esc(nomeItem(h))}</b>?`,'Restaurar',async()=>{const{error}=await sb.rpc('loja_restaurar',{h:id});if(error)return toast('Não deu para restaurar. Tente de novo.');await fila;await carregaOnline();await carregaHist();render();toast('Restaurado.')})},

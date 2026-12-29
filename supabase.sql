@@ -350,3 +350,24 @@ alter table public.loja_fornecedores add column if not exists cnpj text not null
 alter table public.loja_fornecedores add column if not exists ie text not null default '';
 alter table public.loja_fornecedores add column if not exists fone text not null default '';
 alter table public.loja_fornecedores add column if not exists endereco text not null default '';
+-- 11) Usuários: o administrador vê a equipe e redefine a senha (volta para 123456 e obriga trocar)
+create or replace function public.loja_usuarios() returns table(user_id uuid, nome text, papel text, troca_senha boolean, ultimo_acesso timestamptz)
+language sql stable security definer set search_path = public
+as $$ select e.user_id, e.nome, e.papel, e.troca_senha, u.last_sign_in_at
+      from public.loja_equipe e join auth.users u on u.id = e.user_id
+      where public.loja_papel() = 'admin' order by e.nome $$;
+revoke all on function public.loja_usuarios() from public, anon;
+grant execute on function public.loja_usuarios() to authenticated;
+
+create or replace function public.loja_redefinir_senha(uid uuid) returns void
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if public.loja_papel() is distinct from 'admin' then raise exception 'sem permissao'; end if;
+  if uid = auth.uid() then raise exception 'use a troca de senha normal'; end if;
+  if not exists (select 1 from public.loja_equipe where user_id = uid) then raise exception 'usuario nao e da equipe'; end if;
+  update auth.users set encrypted_password = extensions.crypt('123456', extensions.gen_salt('bf')), updated_at = now() where id = uid;
+  update public.loja_equipe set troca_senha = true where user_id = uid;
+end $$;
+revoke all on function public.loja_redefinir_senha(uuid) from public, anon;
+grant execute on function public.loja_redefinir_senha(uuid) to authenticated;
