@@ -239,3 +239,10 @@ begin
 end $$;
 revoke all on function public.loja_restaurar(bigint) from public, anon;
 grant execute on function public.loja_restaurar(bigint) to authenticated;
+-- 7) Quem vendeu (dez/2026)
+alter table public.loja_vendas add column if not exists vendedora text;
+create or replace function public.loja_equipe_nomes() returns setof text
+language sql stable security definer set search_path = public
+as $$ select nome from public.loja_equipe where public.loja_sou_da_equipe() and papel in ('dona','vendedora') order by nome $$;
+revoke all on function public.loja_equipe_nomes() from public, anon;
+grant execute on function public.loja_equipe_nomes() to authenticated;

@@ -278,7 +278,7 @@ const T={
  coresExtra:{t:'loja_cores_extra',key:'nome',to:c=>({nome:c[0],hex:c[1]}),from:r=>[r.nome,r.hex]},
  modelos:{t:'loja_modelos',to:m=>({id:m.id,nome:m.nome,marca:m.marca||'',cat:m.cat,preco:m.preco,sis:m.sis,tam:m.tam,cores:m.cores,estoque:m.estoque}),from:r=>({id:+r.id,nome:r.nome,marca:r.marca||'',cat:r.cat,preco:+r.preco,sis:r.sis,tam:r.tam||[],cores:r.cores||[],estoque:r.estoque||{}})},
  clientes:{t:'loja_clientes',to:c=>({id:c.id,nome:c.nome,endereco:c.endereco||'',obs:c.obs||'',extras:c.extras||{}}),from:r=>({id:+r.id,nome:r.nome,endereco:r.endereco||'',obs:r.obs||'',extras:r.extras||{}})},
- vendas:{t:'loja_vendas',to:v=>({id:v.id,dia:v.dia,hora:v.hora,pag:v.pag,cli:v.cli||null,cli_nome:v.cliNome||'',cond:v.cond||null,itens:v.itens,parcelas:v.parc||[],estorno:v.estorno||null}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',pag:r.pag||'',cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',cond:r.cond?+r.cond:0,itens:r.itens||[],parc:r.parcelas||[],estorno:r.estorno||null})},
+ vendas:{t:'loja_vendas',to:v=>({id:v.id,dia:v.dia,hora:v.hora,pag:v.pag,cli:v.cli||null,cli_nome:v.cliNome||'',cond:v.cond||null,itens:v.itens,parcelas:v.parc||[],estorno:v.estorno||null,vendedora:v.vend||null}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',pag:r.pag||'',cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',cond:r.cond?+r.cond:0,itens:r.itens||[],parc:r.parcelas||[],estorno:r.estorno||null,vend:r.vendedora||''})},
  conds:{t:'loja_condicionais',to:c=>({id:c.id,cli:c.cli||null,cli_nome:c.cliNome||'',dia:c.dia,hora:c.hora,fechado:!!c.fechado,fim:c.fim||null,ficou:c.ficou||0,itens:c.itens,prazo:c.prazo||PRAZO_COND}),from:r=>({id:+r.id,cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',dia:r.dia,hora:r.hora||'',fechado:!!r.fechado,fim:r.fim||'',ficou:r.ficou||0,itens:r.itens||[],prazo:r.prazo||PRAZO_COND})},
  lanc:{t:'loja_lancamentos',to:l=>({id:l.id,dia:l.dia,hora:l.hora||'',tipo:l.tipo,conta:l.conta,valor:l.valor,descr:l.descr||'',forn:l.forn||null,forn_nome:l.fornNome||'',estorno:l.estorno||null}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',tipo:r.tipo,conta:r.conta,valor:+r.valor,descr:r.descr||'',forn:r.forn?+r.forn:0,fornNome:r.forn_nome||'',estorno:r.estorno||null})},
  forn:{t:'loja_fornecedores',to:f=>({id:f.id,nome:f.nome,obs:f.obs||''}),from:r=>({id:+r.id,nome:r.nome,obs:r.obs||''})}
@@ -351,7 +351,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='29/12 · histórico e estorno';
+const VERSAO='29/12 · quem vendeu';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
 const SO={backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad'};
@@ -391,6 +391,10 @@ function go(tela,extra){V={tela,...extra};const h=SEC[tela]||'inicio';if(locatio
 function toast(msg,s){clearTimeout(tt);undoSnap=s||null;toastEl.innerHTML=`<span>${esc(msg)}</span>${s?'<button id=undo>Desfazer</button>':''}`;toastEl.hidden=false;tt=setTimeout(()=>toastEl.hidden=true,s?9000:4500)}
 function pedeMotivo(msg,ok,fn){R=null;dlg.innerHTML=`<div class=box role=dialog aria-modal=true><p>${msg}</p><label for=dMot>Motivo <span class=note>(obrigatório)</span></label><input id=dMot class=inp placeholder="Ex.: lançado errado, cliente desistiu"><p class=err id=dErr hidden>Escreva o motivo.</p><div class=acts><button class="btn main" id=dOk>${esc(ok)}</button><button class=btn id=dNo>Cancelar</button></div></div>`;dlg.hidden=false;
  $('#dOk').onclick=()=>{const m=$('#dMot').value.trim();if(m.length<3){$('#dErr').hidden=false;return $('#dMot').focus()}dlg.hidden=true;fn(m)};$('#dNo').onclick=()=>dlg.hidden=true;$('#dMot').focus()}
+// Quem vendeu: começa com quem está no login; o computador lembra a última escolha.
+let EQUIPE=[],VEND='';
+const vendAtual=()=>{if(!EQUIPE.length)return nomeUso||'';if(!EQUIPE.includes(VEND))VEND=EQUIPE.includes(localStorage.getItem('lojaVend'))?localStorage.getItem('lojaVend'):EQUIPE.includes(nomeUso)?nomeUso:EQUIPE[0];return VEND};
+const quemUI=(attr)=>EQUIPE.length>1?`<div class=lbl>Quem vendeu?</div><div class=chips>${EQUIPE.map(n=>`<button class="chip ${vendAtual()===n?'on':''}" ${attr}="${esc(n)}" aria-pressed=${vendAtual()===n}>${esc(n)}</button>`).join('')}</div>`:'';
 const marcaEstorno=m=>({dia:hoje(),hora:hora(),quem:nomeUso||'',motivo:m});
 function pergunta(msg,ok,fn){R=null;dlg.innerHTML=`<div class=box role=dialog aria-modal=true><p>${msg}</p><div class=acts><button class="btn main" id=dOk>${esc(ok)}</button><button class=btn id=dNo>Cancelar</button></div></div>`;dlg.hidden=false;$('#dOk').onclick=()=>{dlg.hidden=true;fn()};$('#dNo').onclick=()=>dlg.hidden=true;$('#dOk').focus()}
 
@@ -419,7 +423,7 @@ function vInicio(){
  </section>
  <div class="band duo">
   <section><h2>Na condicional</h2>${listaCond(abertas())}</section>
-  <section><h2>Últimas vendas</h2>${ult.length?`<ul class=low>${ult.map(v=>`<li><button class=lowb data-a=verVenda data-id=${v.id}><span class=vh>${esc(v.dia===hoje()?v.hora:fmtDia(v.dia).slice(0,5))}</span><span class=vt>${esc(resumo(v))}<small>${esc(pagTxt(v))}${v.cliNome?' · '+esc(v.cliNome):''}</small></span><b>${brl(totalV(v))}</b></button></li>`).join('')}</ul>`:'<p class=empty>Nenhuma venda ainda.</p>'}</section>
+  <section><h2>Últimas vendas</h2>${ult.length?`<ul class=low>${ult.map(v=>`<li><button class=lowb data-a=verVenda data-id=${v.id}><span class=vh>${esc(v.dia===hoje()?v.hora:fmtDia(v.dia).slice(0,5))}</span><span class=vt>${esc(resumo(v))}<small>${esc(pagTxt(v))}${v.cliNome?' · '+esc(v.cliNome):''}${v.vend?' · por '+esc(v.vend):''}</small></span><b>${brl(totalV(v))}</b></button></li>`).join('')}</ul>`:'<p class=empty>Nenhuma venda ainda.</p>'}</section>
  </div>
  ${db.modelos.some(ehExemplo)||db.clientes.some(ehExemplo)?`<p class="band note">As peças, clientes e vendas de exemplo estão aqui só para testar. <button class=link data-a=limpar>Apagar só os exemplos</button></p>`:!db.modelos.length&&!db.clientes.length?`<p class="band note">O sistema está vazio. <button class=link data-a=carregarEx>Carregar dados de exemplo para testar</button></p>`:''}`;
 }
@@ -478,6 +482,7 @@ function vCaixa(){
  db.vendas.filter(v=>den(v.dia)).forEach(v=>{const t=totalV(v);if(v.pag==='Promissória')aPrazo+=t;else add(ent,'Vendas · '+forma(v.pag),t)});
  db.vendas.forEach(v=>(v.parc||[]).forEach(p=>{if(p.pago&&den(p.pago))add(ent,'Promissórias recebidas · '+(p.forma||'Dinheiro'),p.valor)}));
  const ls=db.lanc.filter(l=>den(l.dia));ls.forEach(l=>add(l.tipo==='entrada'?ent:sai,l.conta,l.valor));
+ const porQ={};db.vendas.filter(v=>den(v.dia)).forEach(v=>{const k=v.vend||'Sem nome';porQ[k]=porQ[k]||{n:0,t:0};porQ[k].n++;porQ[k].t+=totalV(v)});
  const est=[...db.vendasEst.map(v=>({q:v.estorno,t:'Venda'+(v.cliNome?' · '+v.cliNome:''),val:totalV(v)})),...db.lancEst.map(l=>({q:l.estorno,t:l.conta,val:l.valor}))].filter(x=>x.q&&den(x.q.dia)).sort((a,b)=>(b.q.dia+b.q.hora).localeCompare(a.q.dia+a.q.hora));
  const te=Object.values(ent).reduce((a,b)=>a+b,0),ts=Object.values(sai).reduce((a,b)=>a+b,0),atr=atrasadasP(),va=atr.reduce((a,x)=>a+x.p.valor,0);
  const linhasT=o=>{const k=Object.keys(o).sort((a,b)=>o[b]-o[a]);return k.length?`<ul class=parcs>${k.map(x=>`<li><span>${esc(x)}</span><b>${brl(o[x])}</b></li>`).join('')}</ul>`:'<p class=empty>Nada neste período.</p>'};
@@ -489,6 +494,7 @@ function vCaixa(){
  ${aPrazo?`<p class=note>Vendido a prazo ${nomeP}: <b>${brl(aPrazo)}</b> em nota promissória. Esse valor entra no caixa quando a cliente pagar cada parcela.</p>`:''}
  <div class=duo><section><h2>Entradas</h2>${linhasT(ent)}</section><section><h2>Saídas</h2>${linhasT(sai)}</section></div>
  <h2 style="margin-top:28px">Lançamentos ${nomeP}</h2>${ls.length?`<ul class="low rec">${ls.slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).map(l=>`<li class=lowb><span class=vh>${esc(l.dia===hoje()?l.hora:fmtDia(l.dia).slice(0,5))}</span><span class=vt><strong>${esc(l.conta)}</strong>${l.fornNome||l.descr?`<small>${esc([l.fornNome,l.descr].filter(Boolean).join(' · '))}</small>`:''}</span><b class="${l.tipo==='saida'?'zero':''}">${l.tipo==='saida'?'− ':'+ '}${brl(l.valor)}</b><button class=link data-a=estornarLanc data-id=${l.id} aria-label="Estornar lançamento">estornar</button></li>`).join('')}</ul>`:'<p class=empty>Nenhum lançamento. Use “+ Lançar saída” para registrar aluguel, compras, contas…</p>'}
+ ${Object.keys(porQ).length?`<h2 style="margin-top:28px">Vendas por pessoa ${nomeP}</h2><ul class=parcs>${Object.entries(porQ).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<li><span>${esc(k)} · ${o.n} ${o.n==1?'venda':'vendas'}</span><b>${brl(o.t)}</b></li>`).join('')}</ul>`:''}
  ${est.length?`<h2 style="margin-top:28px">Estornados ${nomeP}</h2><ul class="low rec">${est.map(x=>`<li class=lowb><span class=vh>${esc(x.q.dia===hoje()?x.q.hora:fmtDia(x.q.dia).slice(0,5))}</span><span class=vt><strong>${esc(x.t)}</strong><small>${esc(x.q.motivo)}${x.q.quem?' · por '+esc(x.q.quem):''}</small></span><b class=estornado>${brl(x.val)}</b></li>`).join('')}</ul>`:''}
  </section>`)}
 function vReceber(){
@@ -591,27 +597,28 @@ function vVenda(){
  :`<label for=busca class=sr>Procurar peça</label><input id=busca class=inp placeholder="Procurar peça pelo nome" autocomplete=off><div class="list picks">${db.modelos.map(x=>`<button class=pk data-a=escolher data-id=${x.id} data-n="${esc(nm(x).toLowerCase())}"><b>${esc(nm(x))}</b><small>${brl(x.preco)}${CONTROLA_QTD?` · ${soma(x)} na loja`:''}</small></button>`).join('')||'<p class=empty>Nenhuma peça cadastrada ainda.</p>'}</div><div class=semcad><span>Não achou a peça?</span><button class=btn data-a=semCad>+ Peça sem cadastro</button></div>`;
  return `<div class=split><section class=band><h1>${cond?'Condicional':'Vender'}</h1>${cond?'<p class=sub>A cliente leva as peças para provar. Elas saem do estoque e voltam quando ela devolver.</p>':''}${left}</section>
  <section class="band cart"><div class=bag><h2>${cond?'Peças que a cliente vai levar':'Sacola da cliente'}</h2>${cliBox()}${C.length?`<ul class=items>${C.map((i,x)=>`<li>${i.av?'<span class="sw semc" title="sem cadastro"></span>':`<span class=sw style="background:${esc(corBg(i.cor))}"></span>`}<span class=it><b>${esc(itN(i))}</b><small>${i.av?'sem cadastro':esc(i.cor)+' · '+esc(i.tam)}</small></span><span class=pr>${brl(i.q*itP(i))}</span><span class=qty><button class=qb data-a=menos data-x=${x} aria-label="Tirar uma">−</button><b>${i.q}</b><button class=qb data-a=mais data-x=${x} aria-label="Mais uma">+</button></span></li>`).join('')}</ul>
- ${cond?`<div class=lbl>Prazo para devolver</div><div class=chips>${PRAZOS_COND.map(d=>chip('prazo',String(d),(V.prazo||PRAZO_COND)==d,d+' dias')).join('')}</div><div class=total><span>Valor das peças</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=fecharCond>Registrar condicional</button>`:`${pagUI(V.p||(V.p={}),tot)}
+ ${cond?`<div class=lbl>Prazo para devolver</div><div class=chips>${PRAZOS_COND.map(d=>chip('prazo',String(d),(V.prazo||PRAZO_COND)==d,d+' dias')).join('')}</div><div class=total><span>Valor das peças</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=fecharCond>Registrar condicional</button>`:`${pagUI(V.p||(V.p={}),tot)}${quemUI('data-a=vendQuem data-n')}
  <div class=total><span>Total</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=finalizar>Concluir venda</button>`}`:'<p class=empty>Ainda vazia. Escolha uma peça.</p>'}</div></section></div>`;
 }
 function desenhaDev(){
  const c=R.c,n=diasDesde(c.dia),tot=c.itens.reduce((s,i,x)=>s+R.f[x]*i.preco,0),nf=R.f.reduce((a,b)=>a+b,0);
  dlg.innerHTML=`<div class="box dev" role=dialog aria-modal=true aria-label="Devolução"><h2>Devolução de ${esc(c.cliNome)}</h2><p class=sub>Levou em ${esc(fmtDia(c.dia))}, <b class="${n>prazoC(c)?'zero':''}">${tempo(n)}</b> (prazo de ${prazoC(c)} dias). Marque o que a cliente <b>ficou</b>. O resto volta para o estoque.</p>
  <ul class=items>${c.itens.map((i,x)=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)} · levou ${i.q}</small></span><span class=pr>${brl(i.preco)}</span><span class=qty>Ficou com <button class=qb data-d=- data-x=${x} aria-label="Menos uma">−</button><b>${R.f[x]}</b><button class=qb data-d=+ data-x=${x} aria-label="Mais uma">+</button><span class=note>${i.q-R.f[x]} ${i.q-R.f[x]==1?'volta':'voltam'} para a loja</span></span></li>`).join('')}</ul>
- ${nf?`${pagUI(R.p,tot)}<div class=total><span>Ficou com ${nf} ${nf==1?'peça':'peças'}</span><b>${brl(tot)}</b></div>`:'<p class=note>Nada marcado: tudo volta para o estoque.</p>'}
+ ${nf?`${pagUI(R.p,tot)}${quemUI('data-vq')}<div class=total><span>Ficou com ${nf} ${nf==1?'peça':'peças'}</span><b>${brl(tot)}</b></div>`:'<p class=note>Nada marcado: tudo volta para o estoque.</p>'}
  <div class=acts><button class="btn main" id=dFim>${nf?'Concluir e vender o que ficou':'Concluir: devolveu tudo'}</button><button class=btn id=dNo>Cancelar</button></div></div>`;
 }
 function concluiDev(){
  const c=R.c,nf=R.f.reduce((a,b)=>a+b,0);if(nf&&!R.p.pag)return toast('Escolha como a cliente pagou.');
  const s=snap();c.itens.forEach((i,x)=>{const volta=i.q-R.f[x],m=byId(i.m),k=key(i.cor,i.tam);if(volta>0&&m&&k in m.estoque)m.estoque[k]=(+m.estoque[k]||0)+volta});
  const ficou=c.itens.map((i,x)=>({...i,q:R.f[x]})).filter(i=>i.q>0);let v=null;
- if(ficou.length){v={id:nid(),dia:hoje(),hora:hora(),...fazPag(R.p,ficou.reduce((a,i)=>a+i.q*i.preco,0)),cli:c.cli,cliNome:c.cliNome,cond:c.id,itens:ficou};db.vendas.push(v)}
+ if(ficou.length){v={id:nid(),dia:hoje(),hora:hora(),...fazPag(R.p,ficou.reduce((a,i)=>a+i.q*i.preco,0)),cli:c.cli,cliNome:c.cliNome,cond:c.id,itens:ficou,vend:vendAtual()};db.vendas.push(v)}
  c.fechado=true;c.fim=hoje();c.ficou=nf;R=null;dlg.hidden=true;save();render();
  toast(v?`Devolução registrada e venda de ${brl(totalV(v))}.`:'Devolução registrada. Tudo voltou para o estoque.',s);
 }
 dlg.addEventListener('click',e=>{if(!R)return;const t=e.target.closest('button');if(!t)return;
  if(t.dataset.d){const x=+t.dataset.x,q=R.c.itens[x].q;R.f[x]=Math.min(q,Math.max(0,R.f[x]+(t.dataset.d==='+'?1:-1)));desenhaDev()}
  else if(t.dataset.pg){setPg(R.p,t);desenhaDev()}
+ else if(t.dataset.vq){VEND=t.dataset.vq;localStorage.setItem('lojaVend',VEND);desenhaDev()}
  else if(t.id==='dNo'){R=null;dlg.hidden=true}
  else if(t.id==='dFim')concluiDev()});
 // ---- Histórico de mudanças (só administrador e dona veem)
@@ -764,12 +771,13 @@ const A={
   const it=C.find(i=>i.m===m.id&&i.cor===c&&i.tam===t);it?it.q++:C.push({m:m.id,cor:c,tam:t,q:1});render();toast(`${nm(m)} ${c} ${t} foi para a sacola.`)},
  mais:b=>{const i=C[+b.dataset.x],m=byId(i.m);if(CONTROLA_QTD&&m&&noCarrinho(i.m,i.cor,i.tam)>=(+m.estoque[key(i.cor,i.tam)]||0))return toast('Não tem mais dessa na loja.');i.q++;render()},
  menos:b=>{const x=+b.dataset.x;if(--C[x].q<=0)C.splice(x,1);render()},
+ vendQuem:b=>{VEND=b.dataset.n;localStorage.setItem('lojaVend',VEND);render()},
  finalizar:()=>{const p=V.p||{};if(!p.pag)return toast('Escolha como a cliente pagou.');
   if(p.pag==='Promissória'&&!(V.cli&&cliById(V.cli)))return toast('Nota promissória precisa da cliente cadastrada. Escolha a cliente acima.');
   const s=snap(),itens=C.map(itemVenda);
-  const cl=V.cli&&cliById(V.cli),tot=itens.reduce((a,i)=>a+i.q*i.preco,0),v={id:nid(),dia:hoje(),hora:hora(),...fazPag(p,tot),cli:cl?cl.id:0,cliNome:cl?cl.nome:'',itens};db.vendas.push(v);C=[];save();go('inicio');toast(v.parc.length?`Venda de ${brl(tot)} em ${v.parc.length}x na nota promissória. As parcelas estão no Caixa.`:`Venda de ${brl(tot)} registrada.`,s)},
+  const cl=V.cli&&cliById(V.cli),tot=itens.reduce((a,i)=>a+i.q*i.preco,0),v={id:nid(),dia:hoje(),hora:hora(),...fazPag(p,tot),cli:cl?cl.id:0,cliNome:cl?cl.nome:'',itens,vend:vendAtual()};db.vendas.push(v);C=[];save();go('inicio');toast(v.parc.length?`Venda de ${brl(tot)} em ${v.parc.length}x na nota promissória. As parcelas estão no Caixa.`:`Venda de ${brl(tot)} registrada.`,s)},
  verVenda:(b,id)=>{const v=db.vendas.find(x=>x.id===id);if(!v)return;R=null;
-  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Estornar esta venda</button></div></div>`;
+  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}${v.vend?`<p>Vendido por <b>${esc(v.vend)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Estornar esta venda</button></div></div>`;
   dlg.hidden=false;$('#dNo').onclick=()=>dlg.hidden=true;$('#dNo').focus();
   $('#dOk').onclick=()=>pedeMotivo(`Estornar a venda de <b>${brl(totalV(v))}</b>? Ela sai das contas do caixa, as peças voltam para o estoque e o estorno fica registrado.`,'Estornar venda',mt=>{const s=snap();v.itens.forEach(i=>{const m=byId(i.m),k=key(i.cor,i.tam);if(m&&k in m.estoque)m.estoque[k]=(+m.estoque[k]||0)+i.q});v.estorno=marcaEstorno(mt);db.vendas=db.vendas.filter(x=>x.id!==v.id);db.vendasEst.push(v);save();render();toast('Venda estornada. As peças voltaram para o estoque.',s)})}
 };
@@ -821,7 +829,7 @@ async function entrar(){
  try{const{data:ok,error}=await sb.rpc('loja_sou_da_equipe');if(error)throw error;
   if(!ok){await sb.auth.signOut();return telaLogin('Este usuário ainda não foi liberado para a loja. Peça para incluírem o e-mail na equipe.')}
   {const{data:pf,error:e2}=await sb.rpc('loja_meu_perfil');PAPEL=!e2&&pf&&PAPEIS[pf.papel]?pf.papel:'vendedora';if(!e2&&pf&&pf.nome)nomeUso=pf.nome;if(!e2&&pf&&pf.troca)return telaSenha()}
-  await carregaOnline();{const{data:u}=await sb.auth.getUser();ME=u&&u.user?u.user.id:''}await carregaHist();clearInterval(histT);histT=setInterval(async()=>{const n=histNovos;await carregaHist();if(histNovos!==n&&dlg.hidden)render()},300000)}
+  await carregaOnline();{const{data:u}=await sb.auth.getUser();ME=u&&u.user?u.user.id:''}{const{data:eq}=await sb.rpc('loja_equipe_nomes');EQUIPE=Array.isArray(eq)?eq.map(x=>typeof x==='string'?x:x.loja_equipe_nomes):[]}await carregaHist();clearInterval(histT);histT=setInterval(async()=>{const n=histNovos;await carregaHist();if(histNovos!==n&&dlg.hidden)render()},300000)}
  catch(e){return telaLogin('Não foi possível carregar os dados. Confira a internet e tente de novo.')}
  render();
 }
