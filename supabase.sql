@@ -246,3 +246,66 @@ language sql stable security definer set search_path = public
 as $$ select nome from public.loja_equipe where public.loja_sou_da_equipe() and papel in ('dona','vendedora') order by nome $$;
 revoke all on function public.loja_equipe_nomes() from public, anon;
 grant execute on function public.loja_equipe_nomes() to authenticated;
+-- 8) Envelopes de dinheiro, caixa administrativo e conciliação (dez/2026)
+create table if not exists public.loja_envelopes (
+  id bigint primary key,
+  pessoa text not null,
+  dia date not null,
+  abertura numeric not null default 0,
+  hora_abre text not null default '',
+  fechado boolean not null default false,
+  contado numeric,
+  hora_fecha text not null default '',
+  conferido jsonb
+);
+create table if not exists public.loja_conciliacao (
+  id text primary key,
+  dia date not null,
+  forma text not null,
+  valor numeric not null default 0,
+  por text not null default '',
+  quando text not null default ''
+);
+alter table public.loja_lancamentos add column if not exists origem text not null default '';
+do $$
+declare t text;
+begin
+  foreach t in array array['loja_envelopes','loja_conciliacao'] loop
+    execute format('alter table public.%I add column if not exists alterado_em timestamptz not null default now()', t);
+    execute format('alter table public.%I add column if not exists alterado_por uuid', t);
+    execute format('drop trigger if exists loja_marca_alteracao on public.%I', t);
+    execute format('create trigger loja_marca_alteracao before insert or update on public.%I for each row execute function public.loja_marca_alteracao()', t);
+    execute format('drop trigger if exists loja_registra on public.%I', t);
+    execute format('create trigger loja_registra after insert or update or delete on public.%I for each row execute function public.loja_registra()', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on table public.%I from anon', t);
+    execute format('grant select, insert, update, delete on table public.%I to authenticated', t);
+    execute format('drop policy if exists loja_equipe_tudo on public.%I', t);
+    execute format('create policy loja_equipe_tudo on public.%I for all to authenticated using (public.loja_sou_da_equipe()) with check (public.loja_sou_da_equipe())', t);
+  end loop;
+end $$;
+-- Envelope não se apaga (só o administrador).
+drop policy if exists loja_equipe_tudo on public.loja_envelopes;
+drop policy if exists loja_equipe_ler on public.loja_envelopes;
+drop policy if exists loja_equipe_criar on public.loja_envelopes;
+drop policy if exists loja_equipe_mudar on public.loja_envelopes;
+drop policy if exists loja_equipe_apagar on public.loja_envelopes;
+create policy loja_equipe_ler on public.loja_envelopes for select to authenticated using (public.loja_sou_da_equipe());
+create policy loja_equipe_criar on public.loja_envelopes for insert to authenticated with check (public.loja_sou_da_equipe());
+create policy loja_equipe_mudar on public.loja_envelopes for update to authenticated using (public.loja_sou_da_equipe()) with check (public.loja_sou_da_equipe());
+create policy loja_equipe_apagar on public.loja_envelopes for delete to authenticated using (public.loja_papel() = 'admin');
+-- O "restaurar" do histórico passa a aceitar as tabelas novas.
+create or replace function public.loja_restaurar(h bigint) returns text
+language plpgsql security definer set search_path = public
+as $$
+declare r public.loja_historico;
+begin
+  if public.loja_papel() not in ('admin','dona') then raise exception 'sem permissao'; end if;
+  select * into r from public.loja_historico where id = h;
+  if r.id is null or r.acao <> 'delete' then raise exception 'nada para restaurar'; end if;
+  if r.tabela not in ('loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores','loja_envelopes','loja_conciliacao') then raise exception 'tabela'; end if;
+  execute format('insert into public.%I select * from jsonb_populate_record(null::public.%I, $1) on conflict do nothing', r.tabela, r.tabela) using r.antes;
+  update public.loja_historico set restaurado_em = now() where id = h;
+  return r.tabela;
+end $$;
+alter table public.loja_envelopes add column if not exists esperado numeric;
