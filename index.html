@@ -284,7 +284,7 @@ const T={
  env:{t:'loja_envelopes',to:e=>({id:e.id,pessoa:e.pessoa,dia:e.dia,abertura:e.abre||0,hora_abre:e.hAbre||'',fechado:!!e.fechado,contado:e.contado??null,hora_fecha:e.hFecha||'',conferido:e.conf||null,esperado:e.espF??null}),from:r=>({id:+r.id,pessoa:r.pessoa,dia:r.dia,abre:+r.abertura||0,hAbre:r.hora_abre||'',fechado:!!r.fechado,contado:r.contado===null?null:+r.contado,hFecha:r.hora_fecha||'',conf:r.conferido||null,espF:r.esperado===null||r.esperado===undefined?null:+r.esperado})},
  contas:{t:'loja_contas',to:c=>({id:c.id,forn:c.forn||null,forn_nome:c.fornNome||'',descr:c.descr||'',categoria:c.cat||'',valor:c.valor,venc:c.venc,pago:c.pago||null}),from:r=>({id:+r.id,forn:r.forn?+r.forn:0,fornNome:r.forn_nome||'',descr:r.descr||'',cat:r.categoria||'',valor:+r.valor,venc:r.venc,pago:r.pago||null})},
  conc:{t:'loja_conciliacao',to:c=>({id:c.id,dia:c.dia,forma:c.forma,valor:c.valor,por:c.por||'',quando:c.quando||''}),from:r=>({id:r.id,dia:r.dia,forma:r.forma,valor:+r.valor,por:r.por||'',quando:r.quando||''})},
- forn:{t:'loja_fornecedores',to:f=>({id:f.id,nome:f.nome,obs:f.obs||''}),from:r=>({id:+r.id,nome:r.nome,obs:r.obs||''})}
+ forn:{t:'loja_fornecedores',to:f=>({id:f.id,nome:f.nome,obs:f.obs||'',razao:f.razao||'',cnpj:f.cnpj||'',ie:f.ie||'',fone:f.fone||'',endereco:f.end||''}),from:r=>({id:+r.id,nome:r.nome,obs:r.obs||'',razao:r.razao||'',cnpj:r.cnpj||'',ie:r.ie||'',fone:r.fone||'',end:r.endereco||''})}
 };
 // Venda ou lançamento estornado continua na mesma tabela, só fica numa lista à parte.
 T.vendasEst=T.vendas;T.lancEst=T.lanc;
@@ -354,7 +354,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='29/12 · baixa de qualquer caixa';
+const VERSAO='29/12 · fornecedores das notas';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
 const SO={backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad',envQuem:'ad'};
@@ -571,13 +571,14 @@ function vContas(){
  <div class=chips style="margin:6px 0 16px">${[['abertas','A pagar'],['pagas','Pagas']].map(([k,t])=>`<button class="chip ${f===k?'on':''}" data-a=contas data-f=${k} aria-pressed=${f===k}>${t}</button>`).join('')}</div>
  ${f==='abertas'?(ab.length?`<ul class="low rec">${ab.map(lia).join('')}</ul>`:'<p class=empty>Nenhuma conta a pagar.</p>'):(pg.length?`<ul class="low rec">${pg.slice(0,50).map(lip).join('')}</ul>`:'<p class=empty>Nenhuma conta paga ainda.</p>')}
  </section>`)}
-function dlgForn(f){R=null;dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>${f?'Editar fornecedor':'Novo fornecedor'}</h2><label for=fN>Nome</label><input id=fN class=inp autocomplete=off value="${esc(f?f.nome:'')}"><label for=fO>Contato <span class=note>(telefone, representante, CNPJ… opcional)</span></label><input id=fO class=inp autocomplete=off value="${esc(f?f.obs:'')}"><p class=err id=fErr hidden></p><div class=acts><button class="btn main" id=dOk>Salvar</button><button class=btn id=dNo>Cancelar</button></div></div>`;
- dlg.hidden=false;$('#fN').focus();$('#dNo').onclick=()=>dlg.hidden=true;
- $('#dOk').onclick=()=>{const n=$('#fN').value.trim().replace(/\s+/g,' ');if(!n){$('#fErr').textContent='Escreva o nome.';return $('#fErr').hidden=false}const o=achaForn(n,false);if(o&&o!==f){$('#fErr').textContent='Já existe um fornecedor com esse nome.';return $('#fErr').hidden=false}
-  const s=snap();if(f){f.nome=n;f.obs=$('#fO').value.trim();db.contas.forEach(c=>{if(c.forn===f.id)c.fornNome=n})}else db.forn.push({id:nid(),nome:n,obs:$('#fO').value.trim()});dlg.hidden=true;save();render();toast('Fornecedor salvo.',s)}}
+const CAMPOS_F=[['nome','Nome (como vocês chamam)','Ex.: Lunelli'],['razao','Razão social','Nome que vem na nota'],['cnpj','CNPJ','00.000.000/0000-00'],['ie','Inscrição estadual',''],['fone','Telefone',''],['end','Endereço',''],['obs','Contato e observações','Representante, WhatsApp, prazo…']];
+function dlgForn(f){R=null;dlg.innerHTML=`<div class="box contaBox" role=dialog aria-modal=true><h2>${f?'Editar fornecedor':'Novo fornecedor'}</h2>${CAMPOS_F.map(([k,t,ph],i)=>`<label for=fF${i}>${t}${i?' <span class=note>(opcional)</span>':''}</label><input id=fF${i} class=inp autocomplete=off placeholder="${esc(ph)}" value="${esc(f?f[k]||'':'')}">`).join('')}<p class=err id=fErr hidden></p><div class=acts><button class="btn main" id=dOk>Salvar</button><button class=btn id=dNo>Cancelar</button></div></div>`;
+ dlg.hidden=false;$('#fF0').focus();$('#dNo').onclick=()=>dlg.hidden=true;
+ $('#dOk').onclick=()=>{const v=CAMPOS_F.map((c,i)=>$('#fF'+i).value.trim().replace(/\s+/g,' ')),n=v[0];if(!n){$('#fErr').textContent='Escreva o nome.';return $('#fErr').hidden=false}const o=achaForn(n,false);if(o&&o!==f){$('#fErr').textContent='Já existe um fornecedor com esse nome.';return $('#fErr').hidden=false}
+  const s=snap();const x=f||{id:nid()};CAMPOS_F.forEach(([k],i)=>x[k]=v[i]);if(f)db.contas.forEach(c=>{if(c.forn===f.id)c.fornNome=n});else db.forn.push(x);dlg.hidden=true;save();render();toast('Fornecedor salvo.',s)}}
 function vForn(){const fs=db.forn.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  return ladoCx('fornecedores',`<section class=band><h1>Fornecedores</h1><div class=acts style="margin-bottom:16px"><button class="btn main" data-a=novoForn>+ Novo fornecedor</button></div>
- ${fs.length?`<ul class="low rec">${fs.map(f=>{const ab=db.contas.filter(c=>c.forn===f.id&&!c.pago);return `<li class=lowb><span class=vt><strong>${esc(f.nome)}</strong>${f.obs?`<small>${esc(f.obs)}</small>`:''}</span>${ab.length?`<b>${brl(ab.reduce((a,c)=>a+c.valor,0))} a pagar</b>`:'<span></span>'}<button class=link data-a=editForn data-id=${f.id}>editar</button></li>`}).join('')}</ul>`:'<p class=empty>Nenhum fornecedor cadastrado.</p>'}
+ ${fs.length?`<ul class="low rec">${fs.map(f=>{const ab=db.contas.filter(c=>c.forn===f.id&&!c.pago);return `<li class=lowb><span class=vt><strong>${esc(f.nome)}</strong><small>${esc([f.cnpj?'CNPJ '+f.cnpj:'',f.fone,f.end?f.end.split(',').slice(-2).join(',').trim():''].filter(Boolean).join(' · '))}${f.razao?'<br>'+esc(f.razao):''}${f.obs?'<br>'+esc(f.obs):''}</small></span>${ab.length?`<b>${brl(ab.reduce((a,c)=>a+c.valor,0))} a pagar</b>`:'<span></span>'}<button class=link data-a=editForn data-id=${f.id}>editar</button></li>`}).join('')}</ul>`:'<p class=empty>Nenhum fornecedor cadastrado.</p>'}
  </section>`)}
 // ---- Conciliação: o que entrou por Pix e cartão, dia a dia, para conferir com o extrato.
 const FORMAS_BANCO=['Pix','Débito','Crédito'];

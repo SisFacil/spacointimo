@@ -344,3 +344,9 @@ begin
   update public.loja_historico set restaurado_em = now() where id = h;
   return r.tabela;
 end $$;
+-- 10) Dados completos do fornecedor (dez/2026)
+alter table public.loja_fornecedores add column if not exists razao text not null default '';
+alter table public.loja_fornecedores add column if not exists cnpj text not null default '';
+alter table public.loja_fornecedores add column if not exists ie text not null default '';
+alter table public.loja_fornecedores add column if not exists fone text not null default '';
+alter table public.loja_fornecedores add column if not exists endereco text not null default '';
