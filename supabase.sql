@@ -18,6 +18,16 @@ as $$ select exists (select 1 from public.loja_equipe where user_id = auth.uid()
 revoke all on function public.loja_sou_da_equipe() from public, anon;
 grant execute on function public.loja_sou_da_equipe() to authenticated;
 
+-- Perfil de cada pessoa: admin (gestão técnica), dona (tudo da loja) ou vendedora.
+alter table public.loja_equipe add column if not exists papel text not null default 'vendedora';
+alter table public.loja_equipe drop constraint if exists loja_equipe_papel_ok;
+alter table public.loja_equipe add constraint loja_equipe_papel_ok check (papel in ('admin','dona','vendedora'));
+create or replace function public.loja_meu_perfil() returns json
+language sql stable security definer set search_path = public
+as $$ select json_build_object('nome',nome,'papel',papel) from public.loja_equipe where user_id = auth.uid() $$;
+revoke all on function public.loja_meu_perfil() from public, anon;
+grant execute on function public.loja_meu_perfil() to authenticated;
+
 -- 2) Tabelas da loja. Os ids são gerados pelo sistema.
 create table if not exists public.loja_modelos (
   id bigint primary key,
@@ -113,8 +123,9 @@ end $$;
 
 -- 4) Liberar uma pessoa (rode depois de criar o usuário em Authentication > Users).
 -- Troque o e-mail e o nome e rode só estas linhas:
--- insert into public.loja_equipe (user_id, nome)
--- select id, 'Nome da pessoa' from auth.users where email = 'email@exemplo.com'
+-- insert into public.loja_equipe (user_id, nome, papel)
+-- select id, 'Nome da pessoa', 'vendedora' from auth.users where email = 'email@exemplo.com'
+-- (papel: 'admin', 'dona' ou 'vendedora')
 -- on conflict (user_id) do nothing;
 
 -- Para tirar o acesso de alguém:
