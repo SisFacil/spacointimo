@@ -346,7 +346,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='29/12 · vendedora edita';
+const VERSAO='29/12 · login pelo nome';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
 const SO={backup:'a',limpar:'a',carregarEx:'a',excluir:'ad',excluirCli:'ad',excluirLanc:'ad',desfazRec:'ad'};
@@ -741,19 +741,32 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='f_livre')rend
 window.addEventListener('hashchange',()=>{if(ignoreHash){ignoreHash=false;return}const h=location.hash.slice(1);if(['inicio','estoque','clientes','caixa'].includes(h)&&SEC[V.tela]!==h)go(h)});
 {const h=location.hash.slice(1);if(['estoque','clientes','caixa'].includes(h))V={tela:h}}
 function carregaScript(src){return new Promise((ok,erro)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=erro;document.head.appendChild(e)})}
+// O login é o primeiro nome: por trás, vira um e-mail interno da loja.
+const DOM_LOGIN='spacointimo.local';
+const loginEmail=t=>{t=t.trim();return t.includes('@')?t:t.split(/\s+/)[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')+'@'+DOM_LOGIN};
+function telaSenha(msg){
+ app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small></span></header><main><section class="band form"><h1>Crie sua senha</h1><p class=sub>Olá, ${esc(nomeUso)}! Este é seu primeiro acesso. Escolha uma senha só sua, com pelo menos 6 letras ou números.</p>
+ <form id=fsenha class=step><label for=s_1>Nova senha</label><input id=s_1 class=inp type=password autocomplete=new-password required minlength=6><label for=s_2>Repita a nova senha</label><input id=s_2 class=inp type=password autocomplete=new-password required minlength=6>${msg?`<p class=err role=alert>${esc(msg)}</p>`:''}<button class="btn main wide" id=s_ok>Salvar senha e entrar</button></form></section></main>`;
+ $('#s_1').focus();
+ $('#fsenha').onsubmit=async e=>{e.preventDefault();const a=$('#s_1').value,b=$('#s_2').value;
+  if(a.length<6)return telaSenha('A senha precisa ter pelo menos 6 letras ou números.');if(a!==b)return telaSenha('As duas senhas estão diferentes. Digite de novo.');if(a==='123456')return telaSenha('Escolha uma senha diferente da inicial.');
+  const bt=$('#s_ok');bt.disabled=true;bt.textContent='Salvando…';
+  const{error}=await sb.auth.updateUser({password:a});if(error)return telaSenha('Não deu para salvar a senha. Tente outra.');
+  await sb.rpc('loja_senha_trocada');toast('Senha criada. Use ela das próximas vezes.');entrar()};
+}
 function telaLogin(msg){
- app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small></span></header><main><section class="band form"><h1>Entrar</h1><p class=sub>Use o e-mail e a senha cadastrados para a loja.</p>
- <form id=flogin class=step><label for=l_email>E-mail</label><input id=l_email class=inp type=email autocomplete=username required><label for=l_senha>Senha</label><input id=l_senha class=inp type=password autocomplete=current-password required>${msg?`<p class=err role=alert>${esc(msg)}</p>`:''}<button class="btn main wide" id=l_ok>Entrar</button></form></section></main>`;
+ app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small></span></header><main><section class="band form"><h1>Entrar</h1><p class=sub>Escreva seu primeiro nome e sua senha.</p>
+ <form id=flogin class=step><label for=l_email>Seu nome</label><input id=l_email class=inp autocomplete=username autocapitalize=words required><label for=l_senha>Senha</label><input id=l_senha class=inp type=password autocomplete=current-password required>${msg?`<p class=err role=alert>${esc(msg)}</p>`:''}<button class="btn main wide" id=l_ok>Entrar</button></form></section></main>`;
  $('#l_email').focus();
  $('#flogin').onsubmit=async e=>{e.preventDefault();const b=$('#l_ok');b.disabled=true;b.textContent='Entrando…';
-  const{error}=await sb.auth.signInWithPassword({email:$('#l_email').value.trim(),password:$('#l_senha').value});
-  if(error)return telaLogin('E-mail ou senha incorretos.');entrar()};
+  const{error}=await sb.auth.signInWithPassword({email:loginEmail($('#l_email').value),password:$('#l_senha').value});
+  if(error)return telaLogin('Nome ou senha incorretos.');entrar()};
 }
 async function entrar(){
  app.innerHTML='<p class=band>Carregando os dados da loja…</p>';
  try{const{data:ok,error}=await sb.rpc('loja_sou_da_equipe');if(error)throw error;
   if(!ok){await sb.auth.signOut();return telaLogin('Este usuário ainda não foi liberado para a loja. Peça para incluírem o e-mail na equipe.')}
-  {const{data:pf,error:e2}=await sb.rpc('loja_meu_perfil');PAPEL=!e2&&pf&&PAPEIS[pf.papel]?pf.papel:'vendedora';if(!e2&&pf&&pf.nome)nomeUso=pf.nome}
+  {const{data:pf,error:e2}=await sb.rpc('loja_meu_perfil');PAPEL=!e2&&pf&&PAPEIS[pf.papel]?pf.papel:'vendedora';if(!e2&&pf&&pf.nome)nomeUso=pf.nome;if(!e2&&pf&&pf.troca)return telaSenha()}
   await carregaOnline()}
  catch(e){return telaLogin('Não foi possível carregar os dados. Confira a internet e tente de novo.')}
  render();

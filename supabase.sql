@@ -28,6 +28,17 @@ as $$ select json_build_object('nome',nome,'papel',papel) from public.loja_equip
 revoke all on function public.loja_meu_perfil() from public, anon;
 grant execute on function public.loja_meu_perfil() to authenticated;
 
+-- Primeiro acesso: a pessoa entra com a senha inicial e é obrigada a criar a dela.
+alter table public.loja_equipe add column if not exists troca_senha boolean not null default true;
+create or replace function public.loja_meu_perfil() returns json
+language sql stable security definer set search_path = public
+as $$ select json_build_object('nome',nome,'papel',papel,'troca',troca_senha) from public.loja_equipe where user_id = auth.uid() $$;
+create or replace function public.loja_senha_trocada() returns void
+language sql security definer set search_path = public
+as $$ update public.loja_equipe set troca_senha = false where user_id = auth.uid() $$;
+revoke all on function public.loja_senha_trocada() from public, anon;
+grant execute on function public.loja_senha_trocada() to authenticated;
+
 -- 2) Tabelas da loja. Os ids são gerados pelo sistema.
 create table if not exists public.loja_modelos (
   id bigint primary key,
