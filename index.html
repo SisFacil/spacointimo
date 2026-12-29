@@ -354,7 +354,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='30/12 · desconto e troco';
+const VERSAO='30/12 · textos';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora',loja:'Balcão'};
 const SO={usuarios:'a',redefSenha:'a',backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad'};
@@ -400,9 +400,9 @@ function pedeMotivo(msg,ok,fn){R=null;VEND='';dlg.innerHTML=`<div class=box role
 let EQUIPE=[],VEND='';
 const vendAtual=()=>!EQUIPE.length?(nomeUso||''):EQUIPE.includes(VEND)?VEND:'';
 const semQuem=()=>EQUIPE.length&&!vendAtual();
-const QUEM_MSG='Toque no nome de quem está fazendo.';
+const QUEM_MSG='Selecione o responsável.';
 const quemTag=()=>vendAtual()+'|'+Date.now();
-const quemUI=(attr,rot)=>EQUIPE.length?`<div class=lbl>${rot||'Quem está fazendo?'} <span class=note>(obrigatório)</span></div><div class="chips quemC">${EQUIPE.map(n=>`<button class="chip ${vendAtual()===n?'on':''}" ${attr}="${esc(n)}" aria-pressed=${vendAtual()===n}>${esc(n)}</button>`).join('')}</div>`:'';
+const quemUI=(attr,rot)=>EQUIPE.length?`<div class=lbl>${rot||'Responsável'} <span class=note>(obrigatório)</span></div><div class="chips quemC">${EQUIPE.map(n=>`<button class="chip ${vendAtual()===n?'on':''}" ${attr}="${esc(n)}" aria-pressed=${vendAtual()===n}>${esc(n)}</button>`).join('')}</div>`:'';
 // Para caixas de diálogo: escolhe o nome sem redesenhar.
 const ligaQuem=()=>dlg.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{VEND=b.dataset.dq;dlg.querySelectorAll('[data-dq]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})});
 const marcaEstorno=m=>({dia:hoje(),hora:hora(),quem:vendAtual()||nomeUso||'',motivo:m});
@@ -481,7 +481,7 @@ function vClienteForm(){
 // ---- Caixa
 const ladoCx=(ativo,c)=>{const a=atrasadasP().length,pc=db.env.filter(e=>e.fechado&&!e.conf).length,cv=db.contas.filter(x=>!x.pago&&x.venc<=hoje()).length;return side('Menu do caixa',[
  ...(gestor()?[['caixa','resumo','Resumo do caixa'],['adm','adm',`Caixa administrativo${pc?` <span class=badge>${pc}</span>`:''}`],['conc','conc','Conciliação (Pix e cartão)']]:[]),
- ['envelope','envelope',gestor()?'Caixa de cada uma':PAPEL==='loja'?'Caixa de quem?':'Meu caixa'],['receber','receber',`A receber${a?` <span class=badge>${a}</span>`:''}`],['contas','contas',`Contas a pagar${cv?` <span class=badge>${cv}</span>`:''}`],['fornecedores','fornecedores','Fornecedores'],['lancar','saida',gestor()?'+ Lançar saída':'+ Pagar / Retirar','add','data-tipo=saida'],...(gestor()?[['lancar','entrada','+ Lançar entrada','','data-tipo=entrada']]:[])],ativo,c)};
+ ['envelope','envelope',gestor()?'Caixa de cada uma':PAPEL==='loja'?'Selecione o caixa':'Meu caixa'],['receber','receber',`A receber${a?` <span class=badge>${a}</span>`:''}`],['contas','contas',`Contas a pagar${cv?` <span class=badge>${cv}</span>`:''}`],['fornecedores','fornecedores','Fornecedores'],['lancar','saida',gestor()?'+ Lançar saída':'+ Pagar / Retirar','add','data-tipo=saida'],...(gestor()?[['lancar','entrada','+ Lançar entrada','','data-tipo=entrada']]:[])],ativo,c)};
 // ---- Caixa de cada uma (o dinheiro fica num envelope próprio na gaveta); no fim do dia fecha e vai para o caixa administrativo.
 const envDe=(p,d)=>db.env.find(e=>e.pessoa===p&&e.dia===d);
 const envAberto=p=>{const e=envDe(p,hoje());return e&&!e.fechado?e:null};
@@ -495,7 +495,7 @@ const difTxt=d=>Math.abs(d)<0.005?'<b class=ok>Bateu</b>':d>0?`<b>Sobrou ${brl(d
 const envPessoa=()=>PAPEL==='vendedora'?nomeUso:(EQUIPE.length?(EQUIPE.includes(V.p_)?V.p_:''):(nomeUso||''));
 function vEnvelope(){
  const p=envPessoa(),h=hoje(),e=envDe(p,h),c=envCalc(p,h,e);
- if(!p)return ladoCx('envelope',`<section class=band><h1>Caixa de quem?</h1><p class=sub>Toque no seu nome para abrir, ver ou fechar o seu caixa.</p><div class=chips>${EQUIPE.map(n=>`<button class="chip big" data-a=envQuem data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${(()=>{const ab=db.env.filter(x=>x.dia===h);return ab.length?`<h2 style="margin-top:24px">Hoje</h2><ul class=parcs>${ab.map(x=>`<li><span>Caixa ${esc(x.pessoa)}</span><b>${x.fechado?'fechado':'aberto'}</b></li>`).join('')}</ul>`:''})()}</section>`);
+ if(!p)return ladoCx('envelope',`<section class=band><h1>Selecione o caixa</h1><p class=sub>Selecione o caixa para abrir, consultar ou fechar.</p><div class=chips>${EQUIPE.map(n=>`<button class="chip big" data-a=envQuem data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${(()=>{const ab=db.env.filter(x=>x.dia===h);return ab.length?`<h2 style="margin-top:24px">Hoje</h2><ul class=parcs>${ab.map(x=>`<li><span>Caixa ${esc(x.pessoa)}</span><b>${x.fechado?'fechado':'aberto'}</b></li>`).join('')}</ul>`:''})()}</section>`);
  const quem=PAPEL!=='vendedora'&&EQUIPE.length>1?`<div class=chips style="margin-bottom:14px">${EQUIPE.map(n=>`<button class="chip ${p===n?'on':''}" data-a=envQuem data-n="${esc(n)}" aria-pressed=${p===n}>${esc(n)}</button>`).join('')}</div>`:'';
  const mov=[...c.vs.map(v=>({h:v.hora,t:'Venda'+(v.cliNome?' · '+v.cliNome:''),v:totalV(v)})),...c.ps.map(x=>({h:'',t:`Parcela ${x.p.n} · ${x.v.cliNome}`,v:x.p.valor})),...c.ls.map(l=>({h:l.hora,t:l.conta+(l.descr?' · '+l.descr:''),v:l.tipo==='saida'?-l.valor:l.valor}))];
  const lista=mov.length?`<ul class=parcs>${mov.map(m=>`<li><span>${esc(m.h?m.h+' · ':'')}${esc(m.t)}</span><b class="${m.v<0?'zero':''}">${m.v<0?'− ':'+ '}${brl(Math.abs(m.v))}</b></li>`).join('')}</ul>`:'<p class=empty>Nenhum dinheiro hoje ainda.</p>';
@@ -626,7 +626,7 @@ function vCaixa(){
  ${aPrazo?`<p class=note>Vendido a prazo ${nomeP}: <b>${brl(aPrazo)}</b> em nota promissória. Esse valor entra no caixa quando a cliente pagar cada parcela.</p>`:''}
  <div class=duo><section><h2>Entradas</h2>${linhasT(ent)}</section><section><h2>Saídas</h2>${linhasT(sai)}</section></div>
  <h2 style="margin-top:28px">Lançamentos ${nomeP}</h2>${ls.length?`<ul class="low rec">${ls.slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).map(l=>`<li class=lowb><span class=vh>${esc(l.dia===hoje()?l.hora:fmtDia(l.dia).slice(0,5))}</span><span class=vt><strong>${esc(l.conta)}</strong>${l.fornNome||l.descr?`<small>${esc([l.fornNome,l.descr].filter(Boolean).join(' · '))}</small>`:''}</span><b class="${l.tipo==='saida'?'zero':''}">${l.tipo==='saida'?'− ':'+ '}${brl(l.valor)}</b><button class=link data-a=estornarLanc data-id=${l.id} aria-label="Estornar lançamento">estornar</button></li>`).join('')}</ul>`:'<p class=empty>Nenhum lançamento. Use “+ Lançar saída” para registrar aluguel, compras, contas…</p>'}
- ${Object.keys(porQ).length?`<h2 style="margin-top:28px">Vendas por pessoa ${nomeP}</h2><ul class=parcs>${Object.entries(porQ).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<li><span>${esc(k)} · ${o.n} ${o.n==1?'venda':'vendas'}</span><b>${brl(o.t)}</b></li>`).join('')}</ul>`:''}
+ ${Object.keys(porQ).length?`<h2 style="margin-top:28px">Vendas por responsável ${nomeP}</h2><ul class=parcs>${Object.entries(porQ).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<li><span>${esc(k)} · ${o.n} ${o.n==1?'venda':'vendas'}</span><b>${brl(o.t)}</b></li>`).join('')}</ul>`:''}
  ${est.length?`<h2 style="margin-top:28px">Estornados ${nomeP}</h2><ul class="low rec">${est.map(x=>`<li class=lowb><span class=vh>${esc(x.q.dia===hoje()?x.q.hora:fmtDia(x.q.dia).slice(0,5))}</span><span class=vt><strong>${esc(x.t)}</strong><small>${esc(x.q.motivo)}${x.q.quem?' · por '+esc(x.q.quem):''}</small></span><b class=estornado>${brl(x.val)}</b></li>`).join('')}</ul>`:''}
  </section>`)}
 function vReceber(){
@@ -729,11 +729,11 @@ const totComDesc=tot=>Math.round((tot-descVal(tot))*100)/100;
 function descUI(tot){return `<div class=lbl>Desconto <span class=note>(se tiver)</span></div><div class=descRow><input id=v_desc class="inp descIn" inputmode=decimal autocomplete=off placeholder="0" value="${esc(DS.v||'')}" data-tot=${tot} aria-label="Valor do desconto"><span class=chips><button class="chip ${DS.pct?'':'on'}" data-a=descTipo data-v=rs aria-pressed=${!DS.pct}>R$</button><button class="chip ${DS.pct?'on':''}" data-a=descTipo data-v=pct aria-pressed=${!!DS.pct}>%</button></span></div>`}
 function resumoUI(tot){const d=descVal(tot),t=tot-d,din=(V.p||{}).pag==='Dinheiro';
  return `<div class=resumo><div class=rl><span>Peças</span><span>${brl(tot)}</span></div><div class="rl rDesc" ${d>0?'':'hidden'}><span>Desconto</span><span class=rDv>− ${brl(d)}</span></div><div class="total rTot"><span>Total a pagar</span><b class=rTv>${brl(t)}</b></div>
- ${din?`<div class=trocoBox><label>Quanto a cliente deu? <span class=note>(para calcular o troco)</span><input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${t} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`:''}</div>`}
+ ${din?`<div class=trocoBox><label>Valor recebido em dinheiro<input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${t} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`:''}</div>`}
 function pagUI(p,tot,semTroco){
  const at=(k,v,on,l)=>`<button class="chip ${on?'on':''}" data-pg=${k} data-v="${esc(v)}" aria-pressed=${on}>${esc(l||v)}</button>`;
- let h=`<div class=lbl>Como a cliente pagou?</div><div class=chips>${FORMAS.map(f=>at('pag',f,p.pag===f,f==='Promissória'?'Nota promissória':f)).join('')}</div>`;
- if(p.pag==='Dinheiro'&&!semTroco)h+=`<div class=trocoBox><label>Quanto a cliente deu? <span class=note>(para calcular o troco)</span><input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${tot} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`;
+ let h=`<div class=lbl>Forma de pagamento</div><div class=chips>${FORMAS.map(f=>at('pag',f,p.pag===f,f==='Promissória'?'Nota promissória':f)).join('')}</div>`;
+ if(p.pag==='Dinheiro'&&!semTroco)h+=`<div class=trocoBox><label>Valor recebido em dinheiro<input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${tot} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`;
  if(p.pag==='Crédito')h+=`<div class=lbl>Em quantas vezes no cartão?</div><div class=chips>${[1,2,3,4,5,6].map(n=>at('vezes',n,(p.vezes||1)==n,n+'x')).join('')}</div>`;
  if(p.pag==='Promissória'){const n=p.n||PARC_PADRAO,pr=p.prim||PRIM_PADRAO;
   h+=`<div class=lbl>Em quantas parcelas?</div><div class=chips>${[1,2,3,4,5,6].map(k=>at('n',k,n==k,k+'x')).join('')}</div><div class=lbl>A primeira parcela vence em</div><div class=chips>${PRIMS.map(d=>at('prim',d,pr==d,d+' dias')).join('')}</div><ul class=parcs>${mkParc(tot,n,pr).map(x=>`<li><span>${x.n}ª parcela · vence em ${fmtDia(x.venc)}</span><b>${brl(x.valor)}</b></li>`).join('')}</ul>`}
@@ -748,7 +748,7 @@ function vVenda(){
  :`<label for=busca class=sr>Procurar peça</label><input id=busca class=inp placeholder="Procurar peça pelo nome" autocomplete=off><div class="list picks">${db.modelos.map(x=>`<button class=pk data-a=escolher data-id=${x.id} data-n="${esc(nm(x).toLowerCase())}"><b>${esc(nm(x))}</b><small>${brl(x.preco)}${CONTROLA_QTD?` · ${soma(x)} na loja`:''}</small></button>`).join('')||'<p class=empty>Nenhuma peça cadastrada ainda.</p>'}</div><div class=semcad><span>Não achou a peça?</span><button class=btn data-a=semCad>+ Peça sem cadastro</button></div>`;
  return `<div class=split><section class=band><h1>${cond?'Condicional':'Vender'}</h1>${cond?'<p class=sub>A cliente leva as peças para provar. Elas saem do estoque e voltam quando ela devolver.</p>':''}${left}</section>
  <section class="band cart"><div class=bag><h2>${cond?'Peças que a cliente vai levar':'Sacola da cliente'}</h2>${cliBox()}${C.length?`<ul class=items>${C.map((i,x)=>`<li>${i.av?'<span class="sw semc" title="sem cadastro"></span>':`<span class=sw style="background:${esc(corBg(i.cor))}"></span>`}<span class=it><b>${esc(itN(i))}</b><small>${i.av?'sem cadastro':esc(i.cor)+' · '+esc(i.tam)}</small></span><button class="pr prb" data-a=precoIt data-x=${x} title="Mudar o preço nesta venda">${i.pr!=null&&i.pr!==itP0(i)?`<s>${brl(i.q*itP0(i))}</s> `:''}${brl(i.q*itP(i))} <span class=lapis aria-hidden=true>✎</span></button><span class=qty><button class=qb data-a=menos data-x=${x} aria-label="Tirar uma">−</button><b>${i.q}</b><button class=qb data-a=mais data-x=${x} aria-label="Mais uma">+</button></span></li>`).join('')}</ul>
- ${cond?`<div class=lbl>Prazo para devolver</div><div class=chips>${PRAZOS_COND.map(d=>chip('prazo',String(d),(V.prazo||PRAZO_COND)==d,d+' dias')).join('')}</div>${quemUI('data-a=vendQuem data-n')}<div class=total><span>Valor das peças</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=fecharCond>Registrar condicional</button>`:`${pagUI(V.p||(V.p={}),totComDesc(tot),true)}${descUI(tot)}${quemUI('data-a=vendQuem data-n','Quem vendeu?')}
+ ${cond?`<div class=lbl>Prazo para devolver</div><div class=chips>${PRAZOS_COND.map(d=>chip('prazo',String(d),(V.prazo||PRAZO_COND)==d,d+' dias')).join('')}</div>${quemUI('data-a=vendQuem data-n')}<div class=total><span>Valor das peças</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=fecharCond>Registrar condicional</button>`:`${pagUI(V.p||(V.p={}),totComDesc(tot),true)}${descUI(tot)}${quemUI('data-a=vendQuem data-n','Responsável pela venda')}
  ${resumoUI(tot)}<button class="btn main wide" data-a=finalizar>Concluir venda</button>`}`:'<p class=empty>Ainda vazia. Escolha uma peça.</p>'}</div></section></div>`;
 }
 function desenhaDev(){
@@ -759,7 +759,7 @@ function desenhaDev(){
  <div class=acts><button class="btn main" id=dFim>${nf?'Concluir e vender o que ficou':'Concluir: devolveu tudo'}</button><button class=btn id=dNo>Cancelar</button></div></div>`;
 }
 function concluiDev(){
- const c=R.c,nf=R.f.reduce((a,b)=>a+b,0);if(nf&&!R.p.pag)return toast('Escolha como a cliente pagou.');if(semQuem())return toast(QUEM_MSG);
+ const c=R.c,nf=R.f.reduce((a,b)=>a+b,0);if(nf&&!R.p.pag)return toast('Selecione a forma de pagamento.');if(semQuem())return toast(QUEM_MSG);
  const s=snap();c.itens.forEach((i,x)=>{const volta=i.q-R.f[x],m=byId(i.m),k=key(i.cor,i.tam);if(volta>0&&m&&k in m.estoque)m.estoque[k]=(+m.estoque[k]||0)+volta});
  const ficou=c.itens.map((i,x)=>({...i,q:R.f[x]})).filter(i=>i.q>0);let v=null;
  if(ficou.length){v={id:nid(),dia:hoje(),hora:hora(),...fazPag(R.p,ficou.reduce((a,i)=>a+i.q*i.preco,0)),cli:c.cli,cliNome:c.cliNome,cond:c.id,itens:ficou,vend:vendAtual(),quem:quemTag()};db.vendas.push(v)}
@@ -952,7 +952,7 @@ const A={
   const l={id:nid(),dia,hora:hora(),tipo:V.tipo==='entrada'?'entrada':'saida',conta:V.conta,valor:Math.round(valor*100)/100,descr:$('#l_desc').value.trim(),forn:f?f.id:0,fornNome:f?f.nome:'',origem:og,quem:quemTag()};VEND='';db.lanc.push(l);save();ev?go('envelope',{p_:ev.pessoa}):og==='adm'&&gestor()?go('adm'):go(gestor()?'caixa':'envelope',{per:dia===hoje()?'dia':'mes'});toast(`${l.tipo==='saida'?'Saída':'Entrada'} de ${brl(l.valor)} lançada.`,s)},
  estornarLanc:(b,id)=>{const l=db.lanc.find(x=>x.id===id);if(!l)return;pedeMotivo(`Estornar o lançamento <b>${esc(l.conta)}</b> de ${brl(l.valor)}? Ele sai das contas do caixa, mas fica registrado.`,'Estornar',m=>{const s=snap();l.estorno=marcaEstorno(m);l.quem=quemTag();db.lanc=db.lanc.filter(x=>x!==l);db.lancEst.push(l);db.contas.forEach(c=>{if(c.pago&&c.pago.lanc===l.id)c.pago=null});save();render();toast('Lançamento estornado.',s)})},
  receberP:(b,id)=>{const v=db.vendas.find(x=>x.id===id),p=v&&v.parc[+b.dataset.n];if(!p)return;R=null;
-  dlg.innerHTML=`<div class=box role=dialog aria-modal=true aria-label="Receber parcela"><h2>Receber parcela ${p.n} de ${v.parc.length}</h2><p><b>${esc(v.cliNome)}</b> · ${brl(p.valor)} · vencimento ${esc(fmtDia(p.venc))}</p>${quemUI('data-dq','Quem está recebendo?')}<div class=lbl>Como ela pagou?</div><div class=acts>${['Dinheiro','Pix','Débito','Crédito'].map(f=>`<button class="btn main" data-f="${f}">${f}</button>`).join('')}</div><div class=acts><button class=btn id=dNo>Cancelar</button></div></div>`;
+  dlg.innerHTML=`<div class=box role=dialog aria-modal=true aria-label="Receber parcela"><h2>Receber parcela ${p.n} de ${v.parc.length}</h2><p><b>${esc(v.cliNome)}</b> · ${brl(p.valor)} · vencimento ${esc(fmtDia(p.venc))}</p>${quemUI('data-dq','Responsável')}<div class=lbl>Forma de pagamento</div><div class=acts>${['Dinheiro','Pix','Débito','Crédito'].map(f=>`<button class="btn main" data-f="${f}">${f}</button>`).join('')}</div><div class=acts><button class=btn id=dNo>Cancelar</button></div></div>`;
   VEND='';dlg.hidden=false;ligaQuem();$('#dNo').onclick=()=>dlg.hidden=true;
   dlg.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{if(semQuem())return toast(QUEM_MSG);const s=snap();p.pago=hoje();p.forma=x.dataset.f;p.quem=vendAtual();v.quem=quemTag();VEND='';save();dlg.hidden=true;render();toast(`Parcela de ${brl(p.valor)} recebida (${x.dataset.f}).`,s)});dlg.querySelector('[data-f]').focus()},
  desfazRec:(b,id)=>{const v=db.vendas.find(x=>x.id===id),p=v&&v.parc[+b.dataset.n];if(!p)return;const s=snap();p.pago='';p.forma='';delete p.quem;save();render();toast('Recebimento desfeito: a parcela voltou para “a receber”.',s)},
@@ -970,9 +970,9 @@ const A={
   $('#dOk').onclick=()=>{const v=numBR($('#dPr').value);if(!(v>=0)){$('#dErr').hidden=false;return}const r=Math.round(v*100)/100;if(Math.abs(r-t)<0.005)delete i.pr;else i.pr=r;dlg.hidden=true;render();
    const m=!i.av&&i.pr!=null&&hoje()<=PRECO_ESTOQUE_ATE&&byId(i.m);if(m)pergunta(`Mudar também o preço de <b>${esc(nm(m))}</b> no estoque, de ${brl(m.preco)} para <b>${brl(r)}</b>? Assim as próximas vendas já saem com o preço novo.`,'Sim, mudar no estoque',()=>{const s=snap();m.preco=r;C.forEach(x=>{if(x.m===m.id&&x.pr===r)delete x.pr});save();render();toast(`Preço de ${nm(m)} mudado para ${brl(r)} no estoque.`,s)})}},
  descTipo:b=>{DS.v=$('#v_desc')?.value||DS.v;DS.pct=b.dataset.v==='pct';render()},
- finalizar:()=>{const p=V.p||{};if(!p.pag)return toast('Escolha como a cliente pagou.');
+ finalizar:()=>{const p=V.p||{};if(!p.pag)return toast('Selecione a forma de pagamento.');
   if(p.pag==='Promissória'&&!(V.cli&&cliById(V.cli)))return toast('Nota promissória precisa da cliente cadastrada. Escolha a cliente acima.');
-  if(semQuem())return toast('Toque no nome de quem vendeu.');
+  if(semQuem())return toast('Selecione o responsável pela venda.');
   const t0=C.reduce((a,i)=>a+i.q*itP(i),0),dsc=descVal(t0);if(DS.pct?numIn(DS.v)>100:numIn(DS.v)>t0+0.005)return toast('O desconto é maior que o valor das peças.');
   const s=snap(),itens=C.map(itemVenda);
   // reparte o desconto entre as peças (o preço da tabela fica guardado em "tab")
@@ -980,7 +980,7 @@ const A={
    const ult=itens.find(i=>i.q===1)||itens[itens.length-1];if(Math.abs(falta)>=0.005&&ult.q===1)ult.preco=Math.round((ult.preco-falta)*100)/100}
   const cl=V.cli&&cliById(V.cli),tot=itens.reduce((a,i)=>a+i.q*i.preco,0),v={id:nid(),dia:hoje(),hora:hora(),...fazPag(p,tot),cli:cl?cl.id:0,cliNome:cl?cl.nome:'',itens,vend:vendAtual(),quem:quemTag(),...(dsc>0?{desc:dsc}:{})};db.vendas.push(v);C=[];VEND='';DS.v='';DS.pct=false;save();go('inicio');toast(v.parc.length?`Venda de ${brl(tot)} em ${v.parc.length}x na nota promissória. As parcelas estão no Caixa.`:`Venda de ${brl(tot)} registrada.`,s)},
  verVenda:(b,id)=>{const v=db.vendas.find(x=>x.id===id);if(!v)return;R=null;
-  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}${i.tab!=null?` · preço da tabela ${brl(i.tab)}`:''}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}${v.vend?`<p>Vendido por <b>${esc(v.vend)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Estornar esta venda</button></div></div>`;
+  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}${i.tab!=null?` · preço da tabela ${brl(i.tab)}`:''}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}${v.vend?`<p>Responsável pela venda: <b>${esc(v.vend)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Estornar esta venda</button></div></div>`;
   dlg.hidden=false;$('#dNo').onclick=()=>dlg.hidden=true;$('#dNo').focus();
   $('#dOk').onclick=()=>pedeMotivo(`Estornar a venda de <b>${brl(totalV(v))}</b>? Ela sai das contas do caixa, as peças voltam para o estoque e o estorno fica registrado.`,'Estornar venda',mt=>{const s=snap();v.itens.forEach(i=>{const m=byId(i.m),k=key(i.cor,i.tam);if(m&&k in m.estoque)m.estoque[k]=(+m.estoque[k]||0)+i.q});v.estorno=marcaEstorno(mt);v.quem=quemTag();db.vendas=db.vendas.filter(x=>x.id!==v.id);db.vendasEst.push(v);save();render();toast('Venda estornada. As peças voltaram para o estoque.',s)})}
 };
