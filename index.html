@@ -354,7 +354,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='29/12 · contas a pagar';
+const VERSAO='29/12 · baixa de qualquer caixa';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
 const SO={backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad',envQuem:'ad'};
@@ -522,15 +522,18 @@ function vAdm(){
 const origNome=o=>o==='adm'?'Caixa administrativo':o==='banco'?'Banco':o&&o.startsWith('env:')?'Caixa '+((db.env.find(e=>'env:'+e.id===o)||{}).pessoa||''):'—';
 const numBR=vs=>{vs=String(vs||'').trim();return parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs)};
 const brIn=v=>(+v||0).toFixed(2).replace('.',',');
-function saldoOrig(og){if(og==='banco')return Infinity;if(og==='adm')return admMov().reduce((a,m)=>a+m.v,0);const e=envAberto(envPessoa());return e?envCalc(e.pessoa,e.dia,e).esp:0}
-function pagaConta(c,v,og,dia){const ev=og==='env'?envAberto(envPessoa()):null;
- const l={id:nid(),dia,hora:hora(),tipo:'saida',conta:c.cat||'Compras de mercadoria',valor:Math.round(v*100)/100,descr:c.descr||'',forn:c.forn||0,fornNome:c.fornNome||'',origem:og==='env'?'env:'+ev.id:og};
+const envPor=og=>db.env.find(e=>'env:'+e.id===og);
+function saldoOrig(og){if(og==='banco')return Infinity;if(og==='adm')return admMov().reduce((a,m)=>a+m.v,0);const e=envPor(og);return e?envCalc(e.pessoa,e.dia,e).esp:0}
+// Na baixa de uma conta qualquer um escolhe de onde saiu: o caixa aberto de qualquer pessoa, o administrativo ou o banco.
+function origensConta(){const h=hoje(),o=db.env.filter(e=>e.dia===h&&!e.fechado).sort((a,b)=>a.pessoa.localeCompare(b.pessoa,'pt-BR')).map(e=>['env:'+e.id,'Caixa '+e.pessoa]);o.push(['adm','Caixa administrativo'],['banco','Banco (Pix ou transferência)']);return o}
+function pagaConta(c,v,og,dia){
+ const l={id:nid(),dia,hora:hora(),tipo:'saida',conta:c.cat||'Compras de mercadoria',valor:Math.round(v*100)/100,descr:c.descr||'',forn:c.forn||0,fornNome:c.fornNome||'',origem:og};
  db.lanc.push(l);
  // pagou só uma parte: o que falta vira outra conta, com o mesmo vencimento
  if(l.valor<c.valor-0.005){db.contas.push({id:nid(),forn:c.forn,fornNome:c.fornNome,descr:(c.descr?c.descr+' · ':'')+'restante',cat:c.cat,valor:Math.round((c.valor-l.valor)*100)/100,venc:c.venc,pago:null});c.valor=l.valor}
  c.pago={dia,hora:l.hora,valor:l.valor,origem:l.origem,por:nomeUso||'',lanc:l.id}}
 function achaForn(nome,cria){const n=nome.trim().replace(/\s+/g,' ');if(!n)return null;let f=db.forn.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!f&&cria){f={id:nid(),nome:n,obs:''};db.forn.push(f)}return f}
-function dlgConta(c){R=null;const nova=!c,op=origens();let og=gestor()?'adm':'env',pago=true;
+function dlgConta(c){R=null;const nova=!c,op=origensConta(),meu=envAberto(envPessoa());let og=!gestor()&&meu?'env:'+meu.id:'adm',pago=true;
  const fl=`<datalist id=fornDL>${db.forn.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist>`;
  dlg.innerHTML=`<div class="box contaBox" role=dialog aria-modal=true><h2>${nova?'Nova conta a pagar':'Pagar conta'}</h2>
  ${nova?`<label for=cF>Fornecedor</label><div class=fornLinha><input id=cF class=inp list=fornDL autocomplete=off placeholder="Digite ou escolha o fornecedor"><button class=btn id=cNovoF hidden>+ Cadastrar</button></div>${fl}<p class=note id=cFmsg></p>
@@ -540,7 +543,7 @@ function dlgConta(c){R=null;const nova=!c,op=origens();let og=gestor()?'adm':'en
  <div class=lbl>Já foi paga?</div><div class=chips><button class="chip on" data-pg=1>Sim, paguei agora</button><button class=chip data-pg=0>Não, pagar depois</button></div>
  <div id=cVencB hidden><label for=cVenc>Vencimento</label><input id=cVenc class=inp type=date value="${hoje()}"></div>`
  :`<p><b>${esc(c.fornNome)}</b>${c.descr?' · '+esc(c.descr):''}<br>Vencimento ${esc(fmtDia(c.venc))} · ${brl(c.valor)}</p><label for=cV>Valor pago (R$)</label><input id=cV class=inp inputmode=decimal autocomplete=off value="${brIn(c.valor)}">`}
- <div id=cPagB><div class=lbl>Saiu de qual caixa?</div><div class=chips>${op.map(([k,t,ok])=>`<button class="chip ${og===k?'on':''}" data-og=${k} ${ok?'':'disabled'}>${esc(t)}</button>`).join('')}</div>${op[0][2]?'':`<p class=note>${gestor()?'O caixa de '+esc(envPessoa())+' não está aberto hoje.':'Abra seu caixa para pagar com o dinheiro dele.'}</p>`}
+ <div id=cPagB><div class=lbl>Saiu de qual caixa?</div><div class=chips>${op.map(([k,t])=>`<button class="chip ${og===k?'on':''}" data-og="${k}">${esc(t)}</button>`).join('')}</div><p class=note>Se só está dando baixa de algo que outra pessoa pagou, escolha o caixa de onde o dinheiro saiu.</p>
  <label for=cDia>Data do pagamento</label><input id=cDia class=inp type=date value="${hoje()}"></div>
  <p class=err id=cErr hidden></p><div class=acts><button class="btn main" id=dOk>${nova?'Salvar conta':'Confirmar pagamento'}</button><button class=btn id=dNo>Cancelar</button></div></div>`;
  dlg.hidden=false;$('#dNo').onclick=()=>dlg.hidden=true;(nova?$('#cF'):$('#cV')).focus();
@@ -552,7 +555,7 @@ function dlgConta(c){R=null;const nova=!c,op=origens();let og=gestor()?'adm':'en
  dlg.querySelectorAll('[data-og]').forEach(b=>b.onclick=()=>{og=b.dataset.og;dlg.querySelectorAll('[data-og]').forEach(x=>x.classList.toggle('on',x===b))});
  $('#dOk').onclick=()=>{const v=numBR($('#cV').value),dia=$('#cDia').value||hoje();
   if(nova&&!$('#cF').value.trim())return err('Escreva o fornecedor.');if(!(v>0))return err('Escreva o valor.');
-  if(pago){if(og==='env'&&!envAberto(envPessoa()))return err('Esse caixa não está aberto. Escolha outro.');const t=saldoOrig(og);if(v>t+0.005)return err(`Não tem dinheiro suficiente: ${origNome(og==='env'?'env:'+envAberto(envPessoa()).id:og)} tem ${brl(t)}.`)}
+  if(pago){const t=saldoOrig(og);if(v>t+0.005)return err(`Não tem dinheiro suficiente: ${origNome(og)} tem ${brl(t)}.`)}
   const s=snap();let x=c;
   if(nova){const f=achaForn($('#cF').value,true);x={id:nid(),forn:f.id,fornNome:f.nome,descr:$('#cD').value.trim(),cat:$('#cCat').value,valor:Math.round(v*100)/100,venc:pago?dia:($('#cVenc').value||hoje()),pago:null};db.contas.push(x)}
   if(pago)pagaConta(x,v,og,dia);
@@ -637,7 +640,7 @@ function sugForn(txt){
  return fs.map(f=>`<button class=clib data-a=escolheForn data-id=${f.id}>${esc(f.nome)}</button>`).join('')+novo+(!db.forn.length&&!q?'<p class=note>Nenhum fornecedor ainda. Digite o nome para cadastrar.</p>':'')}
 // Guarda o que já foi digitado antes de redesenhar a tela.
 function guardaLanc(){const g=id=>{const e=$(id);return e?e.value:undefined};V.lv=g('#l_valor')??V.lv;V.ld=g('#l_desc')??V.ld;V.ldia=g('#l_dia')??V.ldia;const f=g('#lforn');if(f!==undefined)V.fTxt=f}
-function origens(){const p=envPessoa(),e=envAberto(p),o=[];o.push(['env',`Caixa ${p}`,!!e]);if(gestor()){o.push(['adm','Caixa administrativo',true]);o.push(['banco','Banco (Pix ou transferência)',true])}return o}
+function origens(){const p=envPessoa(),e=envAberto(p),o=[];o.push(['env',`Caixa ${p}`,!!e]);o.push(['adm','Caixa administrativo',true]);if(gestor())o.push(['banco','Banco (Pix ou transferência)',true]);return o}
 const origPadrao=()=>V.orig||(gestor()?'adm':'env');
 function origUI(sai){const o=origens(),at=origPadrao();return `<div class=lbl>${sai?'Pago com':'Entrou em'}</div><div class=chips>${o.map(([k,t,ok])=>`<button class="chip ${at===k?'on':''}" data-a=orig data-v=${k} ${ok?'':'disabled'} aria-pressed=${at===k}>${esc(t)}</button>`).join('')}</div>${o[0][2]?'':`<p class=note>${gestor()?'O caixa de '+esc(envPessoa())+' não está aberto hoje.':'Abra seu caixa primeiro (Caixa → Meu caixa).'}</p>`}`}
 function vLancar(){
