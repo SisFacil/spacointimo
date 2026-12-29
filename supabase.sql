@@ -371,3 +371,45 @@ begin
 end $$;
 revoke all on function public.loja_redefinir_senha(uuid) from public, anon;
 grant execute on function public.loja_redefinir_senha(uuid) to authenticated;
+-- 12) Login único do balcão + "quem fez" escolhido em cada tarefa (dez/2026)
+alter table public.loja_equipe drop constraint if exists loja_equipe_papel_ok;
+alter table public.loja_equipe add constraint loja_equipe_papel_ok check (papel in ('admin','dona','vendedora','loja'));
+do $$
+declare t text;
+begin
+  foreach t in array array['loja_vendas','loja_condicionais','loja_lancamentos','loja_envelopes','loja_contas','loja_modelos','loja_clientes'] loop
+    execute format('alter table public.%I add column if not exists quem text not null default ''''', t);
+  end loop;
+end $$;
+-- O histórico usa a pessoa escolhida na tela ("Nome|marca"), quando ela mudou nesta alteração.
+create or replace function public.loja_registra() returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare a jsonb; d jsonb; idv text; q text; eu text; pp text;
+begin
+  if tg_op <> 'INSERT' then a := to_jsonb(old) - 'alterado_em' - 'alterado_por'; end if;
+  if tg_op <> 'DELETE' then d := to_jsonb(new) - 'alterado_em' - 'alterado_por'; end if;
+  if tg_op = 'UPDATE' and a - 'quem' = d - 'quem' then return null; end if;
+  idv := coalesce(d, a) ->> case when tg_table_name = 'loja_cores_extra' then 'nome' else 'id' end;
+  select nome, papel into eu, pp from public.loja_equipe where user_id = auth.uid();
+  if tg_op = 'INSERT' then q := d->>'quem';
+  elsif tg_op = 'UPDATE' and (d->>'quem') is distinct from (a->>'quem') then q := d->>'quem';
+  elsif tg_op = 'DELETE' then q := null;
+  end if;
+  q := nullif(split_part(coalesce(q,''), '|', 1), '');
+  insert into public.loja_historico (user_id, quem, tabela, acao, item_id, antes, depois)
+  values (auth.uid(), case when q is null then eu when pp = 'loja' then q || ' (balcão)' else q end,
+          tg_table_name, lower(tg_op), idv, a - 'quem', d - 'quem');
+  return null;
+end $$;
+-- 13) Pessoas que aparecem em "quem está fazendo" (independe de login)
+create table if not exists public.loja_pessoas (nome text primary key, ativo boolean not null default true, ordem int not null default 0);
+alter table public.loja_pessoas enable row level security;
+revoke all on table public.loja_pessoas from anon;
+grant select on table public.loja_pessoas to authenticated;
+drop policy if exists loja_equipe_ler on public.loja_pessoas;
+create policy loja_equipe_ler on public.loja_pessoas for select to authenticated using (public.loja_sou_da_equipe());
+insert into public.loja_pessoas (nome, ordem) values ('Inez',1),('Caroline',2),('Fabiana',3) on conflict do nothing;
+create or replace function public.loja_equipe_nomes() returns setof text
+language sql stable security definer set search_path = public
+as $$ select nome from public.loja_pessoas where public.loja_sou_da_equipe() and ativo order by ordem, nome $$;
