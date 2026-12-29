@@ -28,6 +28,8 @@ button,input{font:inherit;color:inherit}
 .marca small{display:block;font-family:Montserrat,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-top:4px}
 .st{display:block;font-family:Montserrat,system-ui,sans-serif;font-size:13px;font-weight:600;color:var(--soft);margin-top:4px}
 .st.ruim{color:var(--zero);opacity:1}
+.sino{margin-left:12px;border:1px solid var(--line,#ddd);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.sino b{background:#b3261e;color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:13px}
+.histl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.histl li{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;padding:12px 16px;border:1px solid #ead6d0;border-radius:12px;background:#fff}.histl .vh{font-weight:600;color:var(--soft)}.histl li.exc strong,.histl li.est strong{color:#b3261e}.histl li.novo{background:#fff6e0}.histl small{display:block;margin-top:4px;color:var(--soft)}.estornado{text-decoration:line-through;color:var(--soft)}
 .quem{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-size:15px;line-height:1.2;margin-left:12px}.quem small{font-weight:500;font-size:12px;color:var(--soft)}
 .sair{min-height:44px;padding:0 16px;border-radius:9999px;border:1px solid var(--acc);background:none;color:var(--acc);font-weight:600;font-size:15px;cursor:pointer}
 .err{color:var(--zero);font-weight:700}
@@ -253,13 +255,13 @@ function exemplo(){
 }
 const CFG=window.LOJA_CFG||{};
 let ONLINE=false,sb=null;
-const vazio=()=>({coresExtra:[],fotos:[],modelos:[],vendas:[],clientes:[],conds:[],lanc:[],forn:[]});
+const vazio=()=>({coresExtra:[],fotos:[],modelos:[],vendas:[],clientes:[],conds:[],lanc:[],forn:[],vendasEst:[],lancEst:[]});
 let db=vazio();
 // ids grandes: nunca repetem entre aparelhos. Exemplos usam ids abaixo de 1000.
 let ultId=0;const nid=()=>{let n=Date.now()*1000+Math.floor(Math.random()*1000);if(n<=ultId)n=ultId+1;return ultId=n};
 const ehExemplo=x=>x.id<1000;
 function arruma(d){
- for(const k of ['coresExtra','fotos','modelos','vendas','clientes','conds','lanc','forn'])if(!Array.isArray(d[k]))d[k]=[];
+ for(const k of ['coresExtra','fotos','modelos','vendas','clientes','conds','lanc','forn','vendasEst','lancEst'])if(!Array.isArray(d[k]))d[k]=[];
  d.clientes.forEach(c=>{if(c.tel){c.extras={...(c.extras||{}),telefone:c.tel}}delete c.tel;c.extras=c.extras||{};c.endereco=c.endereco||'';c.obs=c.obs||''});
  return d;
 }
@@ -276,14 +278,16 @@ const T={
  coresExtra:{t:'loja_cores_extra',key:'nome',to:c=>({nome:c[0],hex:c[1]}),from:r=>[r.nome,r.hex]},
  modelos:{t:'loja_modelos',to:m=>({id:m.id,nome:m.nome,marca:m.marca||'',cat:m.cat,preco:m.preco,sis:m.sis,tam:m.tam,cores:m.cores,estoque:m.estoque}),from:r=>({id:+r.id,nome:r.nome,marca:r.marca||'',cat:r.cat,preco:+r.preco,sis:r.sis,tam:r.tam||[],cores:r.cores||[],estoque:r.estoque||{}})},
  clientes:{t:'loja_clientes',to:c=>({id:c.id,nome:c.nome,endereco:c.endereco||'',obs:c.obs||'',extras:c.extras||{}}),from:r=>({id:+r.id,nome:r.nome,endereco:r.endereco||'',obs:r.obs||'',extras:r.extras||{}})},
- vendas:{t:'loja_vendas',to:v=>({id:v.id,dia:v.dia,hora:v.hora,pag:v.pag,cli:v.cli||null,cli_nome:v.cliNome||'',cond:v.cond||null,itens:v.itens,parcelas:v.parc||[]}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',pag:r.pag||'',cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',cond:r.cond?+r.cond:0,itens:r.itens||[],parc:r.parcelas||[]})},
+ vendas:{t:'loja_vendas',to:v=>({id:v.id,dia:v.dia,hora:v.hora,pag:v.pag,cli:v.cli||null,cli_nome:v.cliNome||'',cond:v.cond||null,itens:v.itens,parcelas:v.parc||[],estorno:v.estorno||null}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',pag:r.pag||'',cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',cond:r.cond?+r.cond:0,itens:r.itens||[],parc:r.parcelas||[],estorno:r.estorno||null})},
  conds:{t:'loja_condicionais',to:c=>({id:c.id,cli:c.cli||null,cli_nome:c.cliNome||'',dia:c.dia,hora:c.hora,fechado:!!c.fechado,fim:c.fim||null,ficou:c.ficou||0,itens:c.itens,prazo:c.prazo||PRAZO_COND}),from:r=>({id:+r.id,cli:r.cli?+r.cli:0,cliNome:r.cli_nome||'',dia:r.dia,hora:r.hora||'',fechado:!!r.fechado,fim:r.fim||'',ficou:r.ficou||0,itens:r.itens||[],prazo:r.prazo||PRAZO_COND})},
- lanc:{t:'loja_lancamentos',to:l=>({id:l.id,dia:l.dia,hora:l.hora||'',tipo:l.tipo,conta:l.conta,valor:l.valor,descr:l.descr||'',forn:l.forn||null,forn_nome:l.fornNome||''}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',tipo:r.tipo,conta:r.conta,valor:+r.valor,descr:r.descr||'',forn:r.forn?+r.forn:0,fornNome:r.forn_nome||''})},
+ lanc:{t:'loja_lancamentos',to:l=>({id:l.id,dia:l.dia,hora:l.hora||'',tipo:l.tipo,conta:l.conta,valor:l.valor,descr:l.descr||'',forn:l.forn||null,forn_nome:l.fornNome||'',estorno:l.estorno||null}),from:r=>({id:+r.id,dia:r.dia,hora:r.hora||'',tipo:r.tipo,conta:r.conta,valor:+r.valor,descr:r.descr||'',forn:r.forn?+r.forn:0,fornNome:r.forn_nome||'',estorno:r.estorno||null})},
  forn:{t:'loja_fornecedores',to:f=>({id:f.id,nome:f.nome,obs:f.obs||''}),from:r=>({id:+r.id,nome:r.nome,obs:r.obs||''})}
 };
-const ORDEM=['coresExtra','modelos','clientes','vendas','conds','forn','lanc'];
+// Venda ou lançamento estornado continua na mesma tabela, só fica numa lista à parte.
+T.vendasEst=T.vendas;T.lancEst=T.lanc;
+const ORDEM=['coresExtra','modelos','clientes','vendas','conds','forn','lanc','vendasEst','lancEst'];
 let enviado={},pend=false,fila=Promise.resolve(),stMsg='',tentaDeNovo=0;
-function linhas(){const out={};for(const n of ORDEM)for(const x of db[n]||[]){const r=T[n].to(x),id=T[n].key?r[T[n].key]:r.id;out[n+':'+id]=[n,id,r,JSON.stringify(r)]}return out}
+function linhas(){const out={};for(const n of ORDEM)for(const x of db[n]||[]){const r=T[n].to(x),id=T[n].key?r[T[n].key]:r.id;out[T[n].t+':'+id]=[n,id,r,JSON.stringify(r)]}return out}
 function marcaEnviado(){enviado={};const l=linhas();for(const k in l)enviado[k]=[l[k][0],l[k][1],l[k][3]]}
 function status(m){stMsg=m;const e=$('#st');if(e){e.textContent=m;e.className='st '+(m.startsWith('Sem')?'ruim':'')}}
 async function envia(){
@@ -304,7 +308,8 @@ function save(){
 }
 async function carregaOnline(){
  const d=vazio();
- for(const n of ORDEM){const{data,error}=await sb.from(T[n].t).select('*').limit(20000);if(error)throw error;d[n]=data.map(T[n].from)}
+ for(const n of ORDEM){if(n.endsWith('Est'))continue;const{data,error}=await sb.from(T[n].t).select('*').limit(20000);if(error)throw error;d[n]=data.map(T[n].from)}
+ d.vendasEst=d.vendas.filter(v=>v.estorno);d.vendas=d.vendas.filter(v=>!v.estorno);d.lancEst=d.lanc.filter(l=>l.estorno);d.lanc=d.lanc.filter(l=>!l.estorno);
  db=d;marcaEnviado();status('Tudo salvo');
 }
 
@@ -346,10 +351,10 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='29/12 · login pelo nome';
+const VERSAO='29/12 · histórico e estorno';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora'};
-const SO={backup:'a',limpar:'a',carregarEx:'a',excluir:'ad',excluirCli:'ad',excluirLanc:'ad',desfazRec:'ad'};
+const SO={backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad'};
 let PAPEL='admin';{const q=new URLSearchParams(location.search).get('perfil');if(q&&PAPEIS[q])PAPEL=q}
 const pode=a=>!SO[a]||SO[a].includes(PAPEL[0]);
 const PARC_PADRAO=3,PRIM_PADRAO=30,PRIMS=[15,30,45];
@@ -378,12 +383,15 @@ function acabando(){
  baixo.sort((a,b)=>a.n-b.n);const LIM=12,todos=V.lowTodos,mostra=todos?baixo:baixo.slice(0,LIM);
  return baixo.length?`<p class=note>${baixo.filter(b=>!b.n).length} esgotados · ${baixo.filter(b=>b.n).length} com ${ACABA} peças ou menos</p><ul class=low>${mostra.map(b=>`<li><button class=lowb data-a=modelo data-id=${b.m.id}><span class=sw style="background:${esc(corBg(b.c))}"></span><span class=vt>${esc(nm(b.m))} · ${esc(b.c)} · ${esc(b.t)}</span><b class="${b.n?'warn':'zero'}">${b.n?'resta '+b.n:'esgotado'}</b></button></li>`).join('')}</ul>${baixo.length>LIM?`<button class="btn lowmais" data-a=lowTodos>${todos?'Mostrar menos':'Ver todos ('+baixo.length+')'}</button>`:''}`:'<p class=empty>Nada acabando por enquanto.</p>';
 }
-const SEC={cores:'estoque',pendentes:'estoque',caixa:'caixa',receber:'caixa',lancar:'caixa',inicio:'inicio',venda:'inicio',condicional:'inicio',estoque:'estoque',modelo:'estoque',cadastro:'estoque',clientes:'clientes',cliente:'clientes',clienteForm:'clientes'};
+const SEC={historico:'inicio',cores:'estoque',pendentes:'estoque',caixa:'caixa',receber:'caixa',lancar:'caixa',inicio:'inicio',venda:'inicio',condicional:'inicio',estoque:'estoque',modelo:'estoque',cadastro:'estoque',clientes:'clientes',cliente:'clientes',clienteForm:'clientes'};
 let ignoreHash=false;
 const novoDraft=()=>({nome:'',marca:'',preco:'',cat:'Feminino',sis:'',tam:[],livre:'',cores:[],estoque:{}});
 
 function go(tela,extra){V={tela,...extra};const h=SEC[tela]||'inicio';if(location.hash.slice(1)!==h){ignoreHash=true;try{location.hash=h}catch(e){ignoreHash=false}}render();window.scrollTo(0,0)}
 function toast(msg,s){clearTimeout(tt);undoSnap=s||null;toastEl.innerHTML=`<span>${esc(msg)}</span>${s?'<button id=undo>Desfazer</button>':''}`;toastEl.hidden=false;tt=setTimeout(()=>toastEl.hidden=true,s?9000:4500)}
+function pedeMotivo(msg,ok,fn){R=null;dlg.innerHTML=`<div class=box role=dialog aria-modal=true><p>${msg}</p><label for=dMot>Motivo <span class=note>(obrigatório)</span></label><input id=dMot class=inp placeholder="Ex.: lançado errado, cliente desistiu"><p class=err id=dErr hidden>Escreva o motivo.</p><div class=acts><button class="btn main" id=dOk>${esc(ok)}</button><button class=btn id=dNo>Cancelar</button></div></div>`;dlg.hidden=false;
+ $('#dOk').onclick=()=>{const m=$('#dMot').value.trim();if(m.length<3){$('#dErr').hidden=false;return $('#dMot').focus()}dlg.hidden=true;fn(m)};$('#dNo').onclick=()=>dlg.hidden=true;$('#dMot').focus()}
+const marcaEstorno=m=>({dia:hoje(),hora:hora(),quem:nomeUso||'',motivo:m});
 function pergunta(msg,ok,fn){R=null;dlg.innerHTML=`<div class=box role=dialog aria-modal=true><p>${msg}</p><div class=acts><button class="btn main" id=dOk>${esc(ok)}</button><button class=btn id=dNo>Cancelar</button></div></div>`;dlg.hidden=false;$('#dOk').onclick=()=>{dlg.hidden=true;fn()};$('#dNo').onclick=()=>dlg.hidden=true;$('#dOk').focus()}
 
 const tile=(a,t,s,ic,cls)=>`<button class="tile ${cls||''}" ${a?`data-a=${a}`:'disabled'}>${ICON[ic]}<span><b>${t}</b><small>${s}</small></span></button>`;
@@ -470,6 +478,7 @@ function vCaixa(){
  db.vendas.filter(v=>den(v.dia)).forEach(v=>{const t=totalV(v);if(v.pag==='Promissória')aPrazo+=t;else add(ent,'Vendas · '+forma(v.pag),t)});
  db.vendas.forEach(v=>(v.parc||[]).forEach(p=>{if(p.pago&&den(p.pago))add(ent,'Promissórias recebidas · '+(p.forma||'Dinheiro'),p.valor)}));
  const ls=db.lanc.filter(l=>den(l.dia));ls.forEach(l=>add(l.tipo==='entrada'?ent:sai,l.conta,l.valor));
+ const est=[...db.vendasEst.map(v=>({q:v.estorno,t:'Venda'+(v.cliNome?' · '+v.cliNome:''),val:totalV(v)})),...db.lancEst.map(l=>({q:l.estorno,t:l.conta,val:l.valor}))].filter(x=>x.q&&den(x.q.dia)).sort((a,b)=>(b.q.dia+b.q.hora).localeCompare(a.q.dia+a.q.hora));
  const te=Object.values(ent).reduce((a,b)=>a+b,0),ts=Object.values(sai).reduce((a,b)=>a+b,0),atr=atrasadasP(),va=atr.reduce((a,x)=>a+x.p.valor,0);
  const linhasT=o=>{const k=Object.keys(o).sort((a,b)=>o[b]-o[a]);return k.length?`<ul class=parcs>${k.map(x=>`<li><span>${esc(x)}</span><b>${brl(o[x])}</b></li>`).join('')}</ul>`:'<p class=empty>Nada neste período.</p>'};
  const nomeP={dia:'hoje',mes:'neste mês',mesp:'no mês passado'}[V.per||'dia'];
@@ -479,7 +488,8 @@ function vCaixa(){
  <div class=nums><div><b>${brl(te)}</b><span>entrou ${nomeP}</span></div><div><b>${brl(ts)}</b><span>saiu ${nomeP}</span></div><div><b class="${te-ts<0?'zero':''}">${brl(te-ts)}</b><span>saldo ${nomeP}</span></div></div>
  ${aPrazo?`<p class=note>Vendido a prazo ${nomeP}: <b>${brl(aPrazo)}</b> em nota promissória. Esse valor entra no caixa quando a cliente pagar cada parcela.</p>`:''}
  <div class=duo><section><h2>Entradas</h2>${linhasT(ent)}</section><section><h2>Saídas</h2>${linhasT(sai)}</section></div>
- <h2 style="margin-top:28px">Lançamentos ${nomeP}</h2>${ls.length?`<ul class="low rec">${ls.slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).map(l=>`<li class=lowb><span class=vh>${esc(l.dia===hoje()?l.hora:fmtDia(l.dia).slice(0,5))}</span><span class=vt><strong>${esc(l.conta)}</strong>${l.fornNome||l.descr?`<small>${esc([l.fornNome,l.descr].filter(Boolean).join(' · '))}</small>`:''}</span><b class="${l.tipo==='saida'?'zero':''}">${l.tipo==='saida'?'− ':'+ '}${brl(l.valor)}</b><button class=link data-a=excluirLanc data-id=${l.id} aria-label="Apagar lançamento">apagar</button></li>`).join('')}</ul>`:'<p class=empty>Nenhum lançamento. Use “+ Lançar saída” para registrar aluguel, compras, contas…</p>'}
+ <h2 style="margin-top:28px">Lançamentos ${nomeP}</h2>${ls.length?`<ul class="low rec">${ls.slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).map(l=>`<li class=lowb><span class=vh>${esc(l.dia===hoje()?l.hora:fmtDia(l.dia).slice(0,5))}</span><span class=vt><strong>${esc(l.conta)}</strong>${l.fornNome||l.descr?`<small>${esc([l.fornNome,l.descr].filter(Boolean).join(' · '))}</small>`:''}</span><b class="${l.tipo==='saida'?'zero':''}">${l.tipo==='saida'?'− ':'+ '}${brl(l.valor)}</b><button class=link data-a=estornarLanc data-id=${l.id} aria-label="Estornar lançamento">estornar</button></li>`).join('')}</ul>`:'<p class=empty>Nenhum lançamento. Use “+ Lançar saída” para registrar aluguel, compras, contas…</p>'}
+ ${est.length?`<h2 style="margin-top:28px">Estornados ${nomeP}</h2><ul class="low rec">${est.map(x=>`<li class=lowb><span class=vh>${esc(x.q.dia===hoje()?x.q.hora:fmtDia(x.q.dia).slice(0,5))}</span><span class=vt><strong>${esc(x.t)}</strong><small>${esc(x.q.motivo)}${x.q.quem?' · por '+esc(x.q.quem):''}</small></span><b class=estornado>${brl(x.val)}</b></li>`).join('')}</ul>`:''}
  </section>`)}
 function vReceber(){
  const ab=abertasP(),h=hoje(),s7=somaDias(h,7),atr=ab.filter(x=>x.p.venc<h),prox=ab.filter(x=>x.p.venc>=h&&x.p.venc<=s7),dep=ab.filter(x=>x.p.venc>s7),sm=l=>brl(l.reduce((a,x)=>a+x.p.valor,0));
@@ -604,11 +614,51 @@ dlg.addEventListener('click',e=>{if(!R)return;const t=e.target.closest('button')
  else if(t.dataset.pg){setPg(R.p,t);desenhaDev()}
  else if(t.id==='dNo'){R=null;dlg.hidden=true}
  else if(t.id==='dFim')concluiDev()});
-const VIEWS={inicio:vInicio,estoque:vEstoque,modelo:vModelo,cadastro:vCadastro,venda:vVenda,condicional:vVenda,clientes:vClientes,cliente:vCliente,clienteForm:vClienteForm,caixa:vCaixa,receber:vReceber,lancar:vLancar,pendentes:vPend,cores:vCores};
+// ---- Histórico de mudanças (só administrador e dona veem)
+let HIST=[],histNovos=0;
+const histVisto=()=>+localStorage.getItem('lojaHistVisto.'+nomeUso)||0;
+async function carregaHist(){if(!ONLINE||!pode('historico'))return;const{data,error}=await sb.from('loja_historico').select('*').order('id',{ascending:false}).limit(400);if(error)return;HIST=data;const v=histVisto();histNovos=HIST.filter(h=>h.id>v&&h.user_id!==ME&&descreve(h).imp).length}
+const TAB_NOME={loja_modelos:'a peça',loja_clientes:'a cliente',loja_vendas:'a venda',loja_lancamentos:'o lançamento',loja_condicionais:'o condicional',loja_fornecedores:'o fornecedor',loja_cores_extra:'a cor'};
+function nomeItem(h){const r=h.depois||h.antes||{};switch(h.tabela){
+ case 'loja_modelos':return r.nome+(r.marca?' ('+r.marca+')':'');
+ case 'loja_vendas':return brl((r.itens||[]).reduce((s,i)=>s+i.q*i.preco,0))+(r.cli_nome?' · '+r.cli_nome:'');
+ case 'loja_lancamentos':return (r.conta||'')+' · '+brl(+r.valor||0);
+ case 'loja_condicionais':return 'de '+(r.cli_nome||'cliente');
+ default:return r.nome||''}}
+const CAMPO={nome:'nome',marca:'marca',cat:'categoria',preco:'preço',sis:'sistema de tamanhos',tam:'tamanhos',cores:'cores',endereco:'endereço',obs:'observação',valor:'valor',conta:'conta',descr:'descrição',dia:'dia',pag:'pagamento'};
+const valTxt=(k,v)=>k==='preco'||k==='valor'?brl(+v||0):Array.isArray(v)?v.join(', '):v===null||v===undefined||v===''?'(vazio)':String(v);
+function difs(a,d){const o=[];
+ for(const k of Object.keys(CAMPO)){if(!(k in a)&&!(k in d))continue;const x=a[k],y=d[k];if(JSON.stringify(x)===JSON.stringify(y))continue;
+  if(Array.isArray(x)&&Array.isArray(y)){const mais=y.filter(e=>!x.includes(e)),menos=x.filter(e=>!y.includes(e));o.push(`${CAMPO[k]}: ${[mais.length?'+ '+mais.join(', '):'',menos.length?'− '+menos.join(', '):''].filter(Boolean).join(' · ')||'nova ordem'}`)}
+  else o.push(`${CAMPO[k]}: ${valTxt(k,x)} → ${valTxt(k,y)}`)}
+ const ea=a.extras||{},ed=d.extras||{};for(const k of new Set([...Object.keys(ea),...Object.keys(ed)]))if(String(ea[k]||'')!==String(ed[k]||''))o.push(`${k}: ${valTxt(k,ea[k])} → ${valTxt(k,ed[k])}`);
+ return o}
+function descreve(h){const a=h.antes||{},d=h.depois||{},t=TAB_NOME[h.tabela]||'o registro',n=nomeItem(h);
+ if(h.acao==='insert'){if(HIST.some(x=>x.acao==='delete'&&x.tabela===h.tabela&&x.item_id===h.item_id&&x.restaurado_em&&Math.abs(new Date(x.restaurado_em)-new Date(h.quando))<10000))return{txt:'Restaurou '+t+' '+n,imp:false,tipo:'novo'};
+  return{txt:h.tabela==='loja_vendas'?'Registrou a venda '+n:h.tabela==='loja_lancamentos'?'Lançou '+n:'Cadastrou '+t+' '+n,imp:false,tipo:'novo'}}
+ if(h.acao==='delete')return{txt:'Excluiu '+t+' '+n,imp:true,tipo:'exc'};
+ if(!a.estorno&&d.estorno)return{txt:'Estornou '+t+' '+n,det:['Motivo: '+d.estorno.motivo],imp:true,tipo:'est'};
+ if(a.estorno&&!d.estorno)return{txt:'Desfez o estorno de '+t+' '+n,imp:true,tipo:'est'};
+ if(h.tabela==='loja_vendas'){const pa=a.parcelas||[],pd=d.parcelas||[];
+  if(pa.some((p,i)=>p.pago&&pd[i]&&!pd[i].pago))return{txt:'Desfez o recebimento de uma parcela da venda '+n,imp:true,tipo:'est'};
+  if(pd.some((p,i)=>p.pago&&pa[i]&&!pa[i].pago))return{txt:'Recebeu parcela da venda '+n,imp:false,tipo:'mud'};
+  const ds=difs(a,d);if(!ds.length)return{txt:'Atualizou '+t+' '+n,imp:false,tipo:'mud'};return{txt:'Alterou '+t+' '+n,det:ds,imp:true,tipo:'mud'}}
+ const ds=difs(a,d);
+ if(!ds.length)return{txt:h.tabela==='loja_modelos'?'Atualizou o estoque da peça '+n:'Atualizou '+t+' '+n,imp:false,tipo:'mud'};
+ return{txt:'Alterou '+t+' '+n,det:ds,imp:['loja_modelos','loja_clientes','loja_lancamentos'].includes(h.tabela),tipo:'mud'}}
+const quando=h=>{const d=new Date(h.quando),p=x=>String(x).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`};
+function vHist(){
+ if(!ONLINE)return `<section class=band><h1>Histórico de mudanças</h1><p class=empty>O histórico só existe no sistema online.</p></section>`;
+ const tudo=V.f==='tudo',l=HIST.map(h=>({h,x:descreve(h)})).filter(o=>tudo||o.x.imp),visto=V.visto||0;
+ return `<section class=band><h1>Histórico de mudanças</h1><p class=sub>Tudo o que foi excluído, estornado ou alterado na loja, com quem fez e quando. O que foi excluído pode voltar com “Restaurar”.</p>
+ <div class=chips style="margin-bottom:18px">${[['imp','Exclusões e mudanças'],['tudo','Tudo, inclusive vendas e cadastros']].map(([k,t])=>`<button class="chip ${(V.f||'imp')===k?'on':''}" data-a=histFiltro data-f=${k} aria-pressed=${(V.f||'imp')===k}>${t}</button>`).join('')}</div>
+ ${l.length?`<ul class=histl>${l.map(({h,x})=>`<li class="lowb ${x.tipo}${h.id>visto&&h.user_id!==ME?' novo':''}"><span class=vh>${esc(quando(h))}</span><span class=vt><strong>${esc(h.quem||'Sistema')}</strong> ${esc(x.txt)}${x.det?`<small>${x.det.map(esc).join('<br>')}</small>`:''}</span>${h.acao==='delete'?(h.restaurado_em?'<span class=note>restaurado</span>':`<button class="btn" data-a=restaurar data-id=${h.id}>Restaurar</button>`):''}</li>`).join('')}</ul>`:'<p class=empty>Nada por aqui ainda.</p>'}
+ </section>`}
+const VIEWS={historico:vHist,inicio:vInicio,estoque:vEstoque,modelo:vModelo,cadastro:vCadastro,venda:vVenda,condicional:vVenda,clientes:vClientes,cliente:vCliente,clienteForm:vClienteForm,caixa:vCaixa,receber:vReceber,lancar:vLancar,pendentes:vPend,cores:vCores};
 function render(){
  const body=(VIEWS[V.tela]||vInicio)();
  const sec=SEC[V.tela]||'inicio';
- app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes'],['caixa','Caixa']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE&&(!SEM_SENHA||PAPEL!=='admin')?`<span class=quem>${esc(nomeUso)}<small>${PAPEIS[PAPEL]}</small></span>`:''}${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main><p class=versao>Versão ${VERSAO} · <button class=link data-a=backup>Baixar cópia de segurança</button></p>`;
+ app.innerHTML=`<header class=top><span class=marca>Spaço Íntimo<small>Controle da loja</small>${ONLINE?`<span id=st class="st ${stMsg.startsWith('Sem')?'ruim':''}">${esc(stMsg)}</span>`:'<span class=st>Modo demonstração</span>'}</span><nav class=tabs aria-label="Menu principal">${[['inicio','Início'],['estoque','Estoque'],['clientes','Clientes'],['caixa','Caixa']].map(([k,t])=>`<button class="tab ${sec===k?'on':''}" data-a=tab data-t=${k} ${sec===k?'aria-current=page':''}>${t}</button>`).join('')}</nav>${ONLINE&&!SEM_SENHA?`<button class=sino data-a=historico aria-label="Histórico de mudanças">Histórico${histNovos?` <b>${histNovos}</b>`:''}</button>`:''}${ONLINE&&(!SEM_SENHA||PAPEL!=='admin')?`<span class=quem>${esc(nomeUso)}<small>${PAPEIS[PAPEL]}</small></span>`:''}${ONLINE?(SEM_SENHA?'':'<button class=sair data-a=sair>Sair</button>'):''}</header><main>${body}</main><p class=versao>Versão ${VERSAO}${pode('backup')?' · <button class=link data-a=backup>Baixar cópia de segurança</button>':''}</p>`;
  app.querySelectorAll('[data-a]').forEach(e=>{if(!pode(e.dataset.a))e.remove()});
 }
 
@@ -683,7 +733,10 @@ const A={
     const e={};Object.entries(m.estoque||{}).forEach(([k,v])=>{const i=k.indexOf('|'),c=k.slice(0,i),t=k.slice(i+1),nk=key(c===old?n:c,t);e[nk]=(+e[nk]||0)+(+v||0)});m.estoque=e});
    [...db.vendas,...db.conds].forEach(r=>r.itens.forEach(i=>{if(i.cor===old&&i.m)i.cor=n}));
    dlg.hidden=true;save();render();toast(`Cor trocada em ${q} peça${q>1?'s':''}.`,s)}},
- backup:()=>{const d={sistema:'Spaço Íntimo',copia:new Date().toISOString()};for(const k of ['modelos','coresExtra','clientes','vendas','conds','lanc','forn'])d[k]=db[k]||[];
+ historico:async()=>{V={tela:'historico',f:'imp',visto:histVisto()};render();await carregaHist();if(HIST.length)localStorage.setItem('lojaHistVisto.'+nomeUso,HIST[0].id);histNovos=0;render()},
+ histFiltro:b=>{V.f=b.dataset.f;render()},
+ restaurar:(b,id)=>{const h=HIST.find(x=>x.id===id);if(!h)return;pergunta(`Trazer de volta ${esc(TAB_NOME[h.tabela]||'o registro')} <b>${esc(nomeItem(h))}</b>?`,'Restaurar',async()=>{const{error}=await sb.rpc('loja_restaurar',{h:id});if(error)return toast('Não deu para restaurar. Tente de novo.');await fila;await carregaOnline();await carregaHist();render();toast('Restaurado.')})},
+ backup:()=>{const d={sistema:'Spaço Íntimo',copia:new Date().toISOString()};for(const k of ['modelos','coresExtra','clientes','vendas','conds','lanc','forn','vendasEst','lancEst'])d[k]=db[k]||[];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=`spaco-intimo-copia-${hoje()}.json`;document.body.appendChild(a);a.click();a.remove();
   toast('Cópia baixada. Guarde o arquivo num lugar seguro (pen drive ou e-mail).')},
  cadPend:(b,id)=>{const r=(b.dataset.k==='c'?db.conds:db.vendas).find(x=>x.id===id),i=r&&r.itens[+b.dataset.n];if(!i)return;D={...novoDraft(),nome:i.nome,preco:(+i.preco).toFixed(2).replace('.',',')};go('cadastro',{pend:{k:b.dataset.k,id,n:+b.dataset.n}});toast('Ajuste o nome, escolha tamanhos e cores e salve.')},
@@ -698,7 +751,7 @@ const A={
   const s=snap();let f=V.forn&&db.forn.find(x=>x.id===V.forn);const ft=($('#lforn')?.value||'').trim().replace(/\s+/g,' ');
   if(!f&&ft&&V.tipo!=='entrada'){f=db.forn.find(x=>x.nome.toLowerCase()===ft.toLowerCase());if(!f){f={id:nid(),nome:ft,obs:''};db.forn.push(f)}}
   const l={id:nid(),dia,hora:hora(),tipo:V.tipo==='entrada'?'entrada':'saida',conta:V.conta,valor:Math.round(valor*100)/100,descr:$('#l_desc').value.trim(),forn:f?f.id:0,fornNome:f?f.nome:''};db.lanc.push(l);save();go('caixa',{per:dia===hoje()?'dia':'mes'});toast(`${l.tipo==='saida'?'Saída':'Entrada'} de ${brl(l.valor)} lançada.`,s)},
- excluirLanc:(b,id)=>{const l=db.lanc.find(x=>x.id===id);if(!l)return;pergunta(`Apagar o lançamento <b>${esc(l.conta)}</b> de ${brl(l.valor)}?`,'Apagar',()=>{const s=snap();db.lanc=db.lanc.filter(x=>x!==l);save();render();toast('Lançamento apagado.',s)})},
+ estornarLanc:(b,id)=>{const l=db.lanc.find(x=>x.id===id);if(!l)return;pedeMotivo(`Estornar o lançamento <b>${esc(l.conta)}</b> de ${brl(l.valor)}? Ele sai das contas do caixa, mas fica registrado.`,'Estornar',m=>{const s=snap();l.estorno=marcaEstorno(m);db.lanc=db.lanc.filter(x=>x!==l);db.lancEst.push(l);save();render();toast('Lançamento estornado.',s)})},
  receberP:(b,id)=>{const v=db.vendas.find(x=>x.id===id),p=v&&v.parc[+b.dataset.n];if(!p)return;R=null;
   dlg.innerHTML=`<div class=box role=dialog aria-modal=true aria-label="Receber parcela"><h2>Receber parcela ${p.n} de ${v.parc.length}</h2><p><b>${esc(v.cliNome)}</b> · ${brl(p.valor)} · vencimento ${esc(fmtDia(p.venc))}</p><div class=lbl>Como ela pagou?</div><div class=acts>${['Dinheiro','Pix','Débito','Crédito'].map(f=>`<button class="btn main" data-f="${f}">${f}</button>`).join('')}</div><div class=acts><button class=btn id=dNo>Cancelar</button></div></div>`;
   dlg.hidden=false;$('#dNo').onclick=()=>dlg.hidden=true;
@@ -716,9 +769,9 @@ const A={
   const s=snap(),itens=C.map(itemVenda);
   const cl=V.cli&&cliById(V.cli),tot=itens.reduce((a,i)=>a+i.q*i.preco,0),v={id:nid(),dia:hoje(),hora:hora(),...fazPag(p,tot),cli:cl?cl.id:0,cliNome:cl?cl.nome:'',itens};db.vendas.push(v);C=[];save();go('inicio');toast(v.parc.length?`Venda de ${brl(tot)} em ${v.parc.length}x na nota promissória. As parcelas estão no Caixa.`:`Venda de ${brl(tot)} registrada.`,s)},
  verVenda:(b,id)=>{const v=db.vendas.find(x=>x.id===id);if(!v)return;R=null;
-  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Cancelar esta venda</button></div></div>`;
+  dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Estornar esta venda</button></div></div>`;
   dlg.hidden=false;$('#dNo').onclick=()=>dlg.hidden=true;$('#dNo').focus();
-  $('#dOk').onclick=()=>{const s=snap();v.itens.forEach(i=>{const m=byId(i.m),k=key(i.cor,i.tam);if(m&&k in m.estoque)m.estoque[k]=(+m.estoque[k]||0)+i.q});db.vendas=db.vendas.filter(x=>x.id!==v.id);save();dlg.hidden=true;render();toast('Venda cancelada. As peças voltaram para o estoque.',s)}}
+  $('#dOk').onclick=()=>pedeMotivo(`Estornar a venda de <b>${brl(totalV(v))}</b>? Ela sai das contas do caixa, as peças voltam para o estoque e o estorno fica registrado.`,'Estornar venda',mt=>{const s=snap();v.itens.forEach(i=>{const m=byId(i.m),k=key(i.cor,i.tam);if(m&&k in m.estoque)m.estoque[k]=(+m.estoque[k]||0)+i.q});v.estorno=marcaEstorno(mt);db.vendas=db.vendas.filter(x=>x.id!==v.id);db.vendasEst.push(v);save();render();toast('Venda estornada. As peças voltaram para o estoque.',s)})}
 };
 document.addEventListener('click',e=>{
  if(e.target.id==='undo'&&undoSnap){db=JSON.parse(undoSnap);undoSnap=null;save();toastEl.hidden=true;if(V.tela==='modelo'&&!byId(V.id))V={tela:'estoque'};V.ajuste=false;render();return}
@@ -762,12 +815,13 @@ function telaLogin(msg){
   const{error}=await sb.auth.signInWithPassword({email:loginEmail($('#l_email').value),password:$('#l_senha').value});
   if(error)return telaLogin('Nome ou senha incorretos.');entrar()};
 }
+let ME='',histT=0;
 async function entrar(){
  app.innerHTML='<p class=band>Carregando os dados da loja…</p>';
  try{const{data:ok,error}=await sb.rpc('loja_sou_da_equipe');if(error)throw error;
   if(!ok){await sb.auth.signOut();return telaLogin('Este usuário ainda não foi liberado para a loja. Peça para incluírem o e-mail na equipe.')}
   {const{data:pf,error:e2}=await sb.rpc('loja_meu_perfil');PAPEL=!e2&&pf&&PAPEIS[pf.papel]?pf.papel:'vendedora';if(!e2&&pf&&pf.nome)nomeUso=pf.nome;if(!e2&&pf&&pf.troca)return telaSenha()}
-  await carregaOnline()}
+  await carregaOnline();{const{data:u}=await sb.auth.getUser();ME=u&&u.user?u.user.id:''}await carregaHist();clearInterval(histT);histT=setInterval(async()=>{const n=histNovos;await carregaHist();if(histNovos!==n&&dlg.hidden)render()},300000)}
  catch(e){return telaLogin('Não foi possível carregar os dados. Confira a internet e tente de novo.')}
  render();
 }

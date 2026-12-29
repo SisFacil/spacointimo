@@ -148,3 +148,94 @@ alter table loja_vendas add column if not exists parcelas jsonb not null default
 alter table loja_condicionais add column if not exists prazo int not null default 5;
 alter table loja_lancamentos add column if not exists forn bigint;
 alter table loja_lancamentos add column if not exists forn_nome text not null default '';
+
+-- 6) Histórico de mudanças, lixeira e estorno (dez/2026)
+-- Tudo o que alguém cria, muda ou exclui fica registrado aqui, com quem fez e quando.
+create table if not exists public.loja_historico (
+  id bigserial primary key,
+  quando timestamptz not null default now(),
+  user_id uuid,
+  quem text,
+  tabela text not null,
+  acao text not null,
+  item_id text,
+  antes jsonb,
+  depois jsonb,
+  restaurado_em timestamptz
+);
+create index if not exists loja_historico_quando on public.loja_historico (quando desc);
+alter table public.loja_historico enable row level security;
+revoke all on table public.loja_historico from anon, authenticated;
+grant select on table public.loja_historico to authenticated;
+
+create or replace function public.loja_papel() returns text
+language sql stable security definer set search_path = public
+as $$ select papel from public.loja_equipe where user_id = auth.uid() $$;
+revoke all on function public.loja_papel() from public, anon;
+grant execute on function public.loja_papel() to authenticated;
+
+drop policy if exists loja_historico_ler on public.loja_historico;
+create policy loja_historico_ler on public.loja_historico for select to authenticated
+  using (public.loja_papel() in ('admin','dona'));
+
+create or replace function public.loja_registra() returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare a jsonb; d jsonb; idv text;
+begin
+  if tg_op <> 'INSERT' then a := to_jsonb(old) - 'alterado_em' - 'alterado_por'; end if;
+  if tg_op <> 'DELETE' then d := to_jsonb(new) - 'alterado_em' - 'alterado_por'; end if;
+  if tg_op = 'UPDATE' and a = d then return null; end if;
+  idv := coalesce(d, a) ->> case when tg_table_name = 'loja_cores_extra' then 'nome' else 'id' end;
+  insert into public.loja_historico (user_id, quem, tabela, acao, item_id, antes, depois)
+  values (auth.uid(), (select nome from public.loja_equipe where user_id = auth.uid()),
+          tg_table_name, lower(tg_op), idv, a, d);
+  return null;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores'] loop
+    execute format('drop trigger if exists loja_registra on public.%I', t);
+    execute format('create trigger loja_registra after insert or update or delete on public.%I for each row execute function public.loja_registra()', t);
+  end loop;
+end $$;
+
+-- Movimentação financeira não se apaga: estorna, com motivo.
+alter table public.loja_vendas add column if not exists estorno jsonb;
+alter table public.loja_lancamentos add column if not exists estorno jsonb;
+-- Só o administrador apaga venda ou lançamento. Os outros só conseguem
+-- "desfazer" nos primeiros 15 minutos (o id guarda a hora em que foi criado).
+do $$
+declare t text;
+begin
+  foreach t in array array['loja_vendas','loja_lancamentos'] loop
+    execute format('drop policy if exists loja_equipe_tudo on public.%I', t);
+    execute format('drop policy if exists loja_equipe_ler on public.%I', t);
+    execute format('drop policy if exists loja_equipe_criar on public.%I', t);
+    execute format('drop policy if exists loja_equipe_mudar on public.%I', t);
+    execute format('drop policy if exists loja_equipe_apagar on public.%I', t);
+    execute format('create policy loja_equipe_ler on public.%I for select to authenticated using (public.loja_sou_da_equipe())', t);
+    execute format('create policy loja_equipe_criar on public.%I for insert to authenticated with check (public.loja_sou_da_equipe())', t);
+    execute format('create policy loja_equipe_mudar on public.%I for update to authenticated using (public.loja_sou_da_equipe()) with check (public.loja_sou_da_equipe())', t);
+    execute format('create policy loja_equipe_apagar on public.%I for delete to authenticated using (public.loja_sou_da_equipe() and (public.loja_papel() = ''admin'' or extract(epoch from now()) * 1000 - id / 1000 < 900000))', t);
+  end loop;
+end $$;
+
+-- Lixeira: administrador ou dona trazem de volta o que foi excluído.
+create or replace function public.loja_restaurar(h bigint) returns text
+language plpgsql security definer set search_path = public
+as $$
+declare r public.loja_historico;
+begin
+  if public.loja_papel() not in ('admin','dona') then raise exception 'sem permissao'; end if;
+  select * into r from public.loja_historico where id = h;
+  if r.id is null or r.acao <> 'delete' then raise exception 'nada para restaurar'; end if;
+  if r.tabela not in ('loja_modelos','loja_cores_extra','loja_clientes','loja_vendas','loja_condicionais','loja_lancamentos','loja_fornecedores') then raise exception 'tabela'; end if;
+  execute format('insert into public.%I select * from jsonb_populate_record(null::public.%I, $1) on conflict do nothing', r.tabela, r.tabela) using r.antes;
+  update public.loja_historico set restaurado_em = now() where id = h;
+  return r.tabela;
+end $$;
+revoke all on function public.loja_restaurar(bigint) from public, anon;
+grant execute on function public.loja_restaurar(bigint) to authenticated;
