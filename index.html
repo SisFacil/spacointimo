@@ -29,7 +29,7 @@ button,input{font:inherit;color:inherit}
 .st{display:block;font-family:Montserrat,system-ui,sans-serif;font-size:13px;font-weight:600;color:var(--soft);margin-top:4px}
 .st.ruim{color:var(--zero);opacity:1}
 .sino{margin-left:12px;border:1px solid var(--line,#ddd);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.sino b{background:#b3261e;color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:13px}
-.histl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.histl li{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;padding:12px 16px;border:1px solid #ead6d0;border-radius:12px;background:#fff}.histl .vh{font-weight:600;color:var(--soft)}.histl li.exc strong,.histl li.est strong{color:#b3261e}.histl li.novo{background:#fff6e0}.histl small{display:block;margin-top:4px;color:var(--soft)}.ok{color:#2e7d32}.chip.big{font-size:20px;padding:14px 26px}.quemC .chip.on{outline:3px solid #c2185b33}.prb{background:none;border:1px dashed #d9b8b0;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700;cursor:pointer;color:inherit}.prb s{font-weight:400;color:var(--soft)}.lapis{font-size:13px;color:var(--soft)}.fornLinha{display:flex;gap:8px}.fornLinha .inp{flex:1}.contaBox{max-height:90vh;overflow:auto}.trocoBox{margin:10px 0 4px}.trocoBox label{display:block;font-weight:600}.trocoOut{font-size:20px;margin:8px 0 0}.trocoV{font-size:26px;color:#2e7d32}.estornado{text-decoration:line-through;color:var(--soft)}
+.histl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.histl li{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;padding:12px 16px;border:1px solid #ead6d0;border-radius:12px;background:#fff}.histl .vh{font-weight:600;color:var(--soft)}.histl li.exc strong,.histl li.est strong{color:#b3261e}.histl li.novo{background:#fff6e0}.histl small{display:block;margin-top:4px;color:var(--soft)}.ok{color:#2e7d32}.descRow{display:flex;gap:10px;align-items:center}.descRow .inp{max-width:160px;margin:0}.resumo{border-top:2px solid #ead6d0;margin-top:14px;padding-top:10px}.resumo .rl{display:flex;justify-content:space-between;font-size:17px;padding:3px 0}.resumo .rDesc{color:#c2185b}.resumo .total{margin:6px 0 10px}.chip.big{font-size:20px;padding:14px 26px}.quemC .chip.on{outline:3px solid #c2185b33}.prb{background:none;border:1px dashed #d9b8b0;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700;cursor:pointer;color:inherit}.prb s{font-weight:400;color:var(--soft)}.lapis{font-size:13px;color:var(--soft)}.fornLinha{display:flex;gap:8px}.fornLinha .inp{flex:1}.contaBox{max-height:90vh;overflow:auto}.trocoBox{margin:10px 0 4px}.trocoBox label{display:block;font-weight:600}.trocoOut{font-size:20px;margin:8px 0 0}.trocoV{font-size:26px;color:#2e7d32}.estornado{text-decoration:line-through;color:var(--soft)}
 .quem{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-size:15px;line-height:1.2;margin-left:12px}.quem small{font-weight:500;font-size:12px;color:var(--soft)}
 .sair{min-height:44px;padding:0 16px;border-radius:9999px;border:1px solid var(--acc);background:none;color:var(--acc);font-weight:600;font-size:15px;cursor:pointer}
 .err{color:var(--zero);font-weight:700}
@@ -122,7 +122,7 @@ label,.lbl{display:block;font-weight:700;margin:4px 0 8px}
 .card.sub .ct b{font-size:18px;color:var(--acc)}
 .marcap{margin:4px 0 0;font-size:18px;color:var(--wine)}.marcap span{color:var(--soft);font-size:16px}
 .split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
-.cart{position:sticky;top:0}
+.cart{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}
 .bag{background:var(--blush);border-radius:20px;padding:20px}
 .items{list-style:none;margin:0 0 16px;padding:0}
 .items li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 4px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -354,7 +354,7 @@ const ACABA=3;
 // a quantidade não trava a venda. Para ligar a contagem, troque para true.
 const CONTROLA_QTD=false;
 // Aparece no rodapé: ajuda a conferir se o navegador já pegou a versão nova.
-const VERSAO='30/12 · login do balcão';
+const VERSAO='30/12 · desconto e troco';
 // Perfis: admin (gestão técnica), dona (tudo da loja, sem botões técnicos), vendedora.
 const PAPEIS={admin:'Administrador',dona:'Dona',vendedora:'Vendedora',loja:'Balcão'};
 const SO={usuarios:'a',redefSenha:'a',backup:'a',limpar:'a',carregarEx:'a',historico:'ad',restaurar:'ad',histFiltro:'ad',adm:'ad',conc:'ad',conferir:'ad',concOk:'ad',concTira:'ad',caixa:'ad'};
@@ -721,10 +721,19 @@ const itP=i=>i.pr!=null?i.pr:itP0(i);
 const PRECO_ESTOQUE_ATE='2027-01-31';
 // Item da sacola vira item da venda; só mexe no estoque se a peça tem cadastro.
 function itemVenda(i){const pr=itP(i),tab=itP0(i),x=pr!==tab?{tab}:{};if(i.av)return{m:0,nome:i.av.nome,cor:'',tam:'',q:i.q,preco:pr,...x};const m=byId(i.m),k=key(i.cor,i.tam);m.estoque[k]=Math.max(0,(+m.estoque[k]||0)-i.q);return{m:m.id,nome:nm(m),cor:i.cor,tam:i.tam,q:i.q,preco:pr,...x}}
-function pagUI(p,tot){
+// Desconto na venda toda (em R$ ou %). É repartido entre as peças na hora de concluir.
+const DS={v:'',pct:false};
+const numIn=vs=>{vs=String(vs||'').trim();const v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs);return v>0?v:0};
+const descVal=tot=>{const v=numIn(DS.v);const d=DS.pct?tot*Math.min(v,100)/100:Math.min(v,tot);return Math.round(d*100)/100};
+const totComDesc=tot=>Math.round((tot-descVal(tot))*100)/100;
+function descUI(tot){return `<div class=lbl>Desconto <span class=note>(se tiver)</span></div><div class=descRow><input id=v_desc class="inp descIn" inputmode=decimal autocomplete=off placeholder="0" value="${esc(DS.v||'')}" data-tot=${tot} aria-label="Valor do desconto"><span class=chips><button class="chip ${DS.pct?'':'on'}" data-a=descTipo data-v=rs aria-pressed=${!DS.pct}>R$</button><button class="chip ${DS.pct?'on':''}" data-a=descTipo data-v=pct aria-pressed=${!!DS.pct}>%</button></span></div>`}
+function resumoUI(tot){const d=descVal(tot),t=tot-d,din=(V.p||{}).pag==='Dinheiro';
+ return `<div class=resumo><div class=rl><span>Peças</span><span>${brl(tot)}</span></div><div class="rl rDesc" ${d>0?'':'hidden'}><span>Desconto</span><span class=rDv>− ${brl(d)}</span></div><div class="total rTot"><span>Total a pagar</span><b class=rTv>${brl(t)}</b></div>
+ ${din?`<div class=trocoBox><label>Quanto a cliente deu? <span class=note>(para calcular o troco)</span><input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${t} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`:''}</div>`}
+function pagUI(p,tot,semTroco){
  const at=(k,v,on,l)=>`<button class="chip ${on?'on':''}" data-pg=${k} data-v="${esc(v)}" aria-pressed=${on}>${esc(l||v)}</button>`;
  let h=`<div class=lbl>Como a cliente pagou?</div><div class=chips>${FORMAS.map(f=>at('pag',f,p.pag===f,f==='Promissória'?'Nota promissória':f)).join('')}</div>`;
- if(p.pag==='Dinheiro')h+=`<div class=trocoBox><label>Quanto a cliente deu? <span class=note>(para calcular o troco)</span><input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${tot} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`;
+ if(p.pag==='Dinheiro'&&!semTroco)h+=`<div class=trocoBox><label>Quanto a cliente deu? <span class=note>(para calcular o troco)</span><input class="inp trocoIn" inputmode=decimal autocomplete=off data-tot=${tot} placeholder="Ex.: 100,00"></label><p class=trocoOut aria-live=polite></p></div>`;
  if(p.pag==='Crédito')h+=`<div class=lbl>Em quantas vezes no cartão?</div><div class=chips>${[1,2,3,4,5,6].map(n=>at('vezes',n,(p.vezes||1)==n,n+'x')).join('')}</div>`;
  if(p.pag==='Promissória'){const n=p.n||PARC_PADRAO,pr=p.prim||PRIM_PADRAO;
   h+=`<div class=lbl>Em quantas parcelas?</div><div class=chips>${[1,2,3,4,5,6].map(k=>at('n',k,n==k,k+'x')).join('')}</div><div class=lbl>A primeira parcela vence em</div><div class=chips>${PRIMS.map(d=>at('prim',d,pr==d,d+' dias')).join('')}</div><ul class=parcs>${mkParc(tot,n,pr).map(x=>`<li><span>${x.n}ª parcela · vence em ${fmtDia(x.venc)}</span><b>${brl(x.valor)}</b></li>`).join('')}</ul>`}
@@ -739,8 +748,8 @@ function vVenda(){
  :`<label for=busca class=sr>Procurar peça</label><input id=busca class=inp placeholder="Procurar peça pelo nome" autocomplete=off><div class="list picks">${db.modelos.map(x=>`<button class=pk data-a=escolher data-id=${x.id} data-n="${esc(nm(x).toLowerCase())}"><b>${esc(nm(x))}</b><small>${brl(x.preco)}${CONTROLA_QTD?` · ${soma(x)} na loja`:''}</small></button>`).join('')||'<p class=empty>Nenhuma peça cadastrada ainda.</p>'}</div><div class=semcad><span>Não achou a peça?</span><button class=btn data-a=semCad>+ Peça sem cadastro</button></div>`;
  return `<div class=split><section class=band><h1>${cond?'Condicional':'Vender'}</h1>${cond?'<p class=sub>A cliente leva as peças para provar. Elas saem do estoque e voltam quando ela devolver.</p>':''}${left}</section>
  <section class="band cart"><div class=bag><h2>${cond?'Peças que a cliente vai levar':'Sacola da cliente'}</h2>${cliBox()}${C.length?`<ul class=items>${C.map((i,x)=>`<li>${i.av?'<span class="sw semc" title="sem cadastro"></span>':`<span class=sw style="background:${esc(corBg(i.cor))}"></span>`}<span class=it><b>${esc(itN(i))}</b><small>${i.av?'sem cadastro':esc(i.cor)+' · '+esc(i.tam)}</small></span><button class="pr prb" data-a=precoIt data-x=${x} title="Mudar o preço nesta venda">${i.pr!=null&&i.pr!==itP0(i)?`<s>${brl(i.q*itP0(i))}</s> `:''}${brl(i.q*itP(i))} <span class=lapis aria-hidden=true>✎</span></button><span class=qty><button class=qb data-a=menos data-x=${x} aria-label="Tirar uma">−</button><b>${i.q}</b><button class=qb data-a=mais data-x=${x} aria-label="Mais uma">+</button></span></li>`).join('')}</ul>
- ${cond?`<div class=lbl>Prazo para devolver</div><div class=chips>${PRAZOS_COND.map(d=>chip('prazo',String(d),(V.prazo||PRAZO_COND)==d,d+' dias')).join('')}</div>${quemUI('data-a=vendQuem data-n')}<div class=total><span>Valor das peças</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=fecharCond>Registrar condicional</button>`:`${pagUI(V.p||(V.p={}),tot)}${quemUI('data-a=vendQuem data-n','Quem vendeu?')}
- <div class=total><span>Total</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=finalizar>Concluir venda</button>`}`:'<p class=empty>Ainda vazia. Escolha uma peça.</p>'}</div></section></div>`;
+ ${cond?`<div class=lbl>Prazo para devolver</div><div class=chips>${PRAZOS_COND.map(d=>chip('prazo',String(d),(V.prazo||PRAZO_COND)==d,d+' dias')).join('')}</div>${quemUI('data-a=vendQuem data-n')}<div class=total><span>Valor das peças</span><b>${brl(tot)}</b></div><button class="btn main wide" data-a=fecharCond>Registrar condicional</button>`:`${pagUI(V.p||(V.p={}),totComDesc(tot),true)}${descUI(tot)}${quemUI('data-a=vendQuem data-n','Quem vendeu?')}
+ ${resumoUI(tot)}<button class="btn main wide" data-a=finalizar>Concluir venda</button>`}`:'<p class=empty>Ainda vazia. Escolha uma peça.</p>'}</div></section></div>`;
 }
 function desenhaDev(){
  const c=R.c,n=diasDesde(c.dia),tot=c.itens.reduce((s,i,x)=>s+R.f[x]*i.preco,0),nf=R.f.reduce((a,b)=>a+b,0);
@@ -757,6 +766,9 @@ function concluiDev(){
  c.fechado=true;c.fim=hoje();c.ficou=nf;c.quem=quemTag();VEND='';R=null;dlg.hidden=true;save();render();
  toast(v?`Devolução registrada e venda de ${brl(totalV(v))}.`:'Devolução registrada. Tudo voltou para o estoque.',s);
 }
+document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('descIn'))return;DS.v=t.value;const tot=+t.dataset.tot,d=descVal(tot),r=t.closest('.cart');if(!r)return;
+ r.querySelector('.rDesc').hidden=!(d>0);r.querySelector('.rDv').textContent='− '+brl(d);r.querySelector('.rTv').textContent=brl(tot-d);const ti=r.querySelector('.trocoIn');if(ti){ti.dataset.tot=tot-d;ti.dispatchEvent(new Event('input',{bubbles:true}))}});
+document.addEventListener('change',e=>{if(e.target.id==='v_desc'&&(V.p||{}).pag==='Promissória')render()});
 document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('trocoIn'))return;const o=t.closest('.trocoBox').querySelector('.trocoOut'),vs=t.value.trim(),v=parseFloat(vs.includes(',')?vs.replace(/\./g,'').replace(',','.'):vs),tot=+t.dataset.tot;
  o.innerHTML=!(v>0)?'':v<tot-0.005?`<b class=zero>Faltam ${brl(tot-v)}</b>`:`Troco: <b class=trocoV>${brl(v-tot)}</b>`});
 dlg.addEventListener('click',e=>{if(!R)return;const t=e.target.closest('button');if(!t)return;
@@ -957,11 +969,16 @@ const A={
   dlg.hidden=false;$('#dPr').select();$('#dNo').onclick=()=>dlg.hidden=true;if($('#dTab'))$('#dTab').onclick=()=>{delete i.pr;dlg.hidden=true;render()};
   $('#dOk').onclick=()=>{const v=numBR($('#dPr').value);if(!(v>=0)){$('#dErr').hidden=false;return}const r=Math.round(v*100)/100;if(Math.abs(r-t)<0.005)delete i.pr;else i.pr=r;dlg.hidden=true;render();
    const m=!i.av&&i.pr!=null&&hoje()<=PRECO_ESTOQUE_ATE&&byId(i.m);if(m)pergunta(`Mudar também o preço de <b>${esc(nm(m))}</b> no estoque, de ${brl(m.preco)} para <b>${brl(r)}</b>? Assim as próximas vendas já saem com o preço novo.`,'Sim, mudar no estoque',()=>{const s=snap();m.preco=r;C.forEach(x=>{if(x.m===m.id&&x.pr===r)delete x.pr});save();render();toast(`Preço de ${nm(m)} mudado para ${brl(r)} no estoque.`,s)})}},
+ descTipo:b=>{DS.v=$('#v_desc')?.value||DS.v;DS.pct=b.dataset.v==='pct';render()},
  finalizar:()=>{const p=V.p||{};if(!p.pag)return toast('Escolha como a cliente pagou.');
   if(p.pag==='Promissória'&&!(V.cli&&cliById(V.cli)))return toast('Nota promissória precisa da cliente cadastrada. Escolha a cliente acima.');
   if(semQuem())return toast('Toque no nome de quem vendeu.');
+  const t0=C.reduce((a,i)=>a+i.q*itP(i),0),dsc=descVal(t0);if(DS.pct?numIn(DS.v)>100:numIn(DS.v)>t0+0.005)return toast('O desconto é maior que o valor das peças.');
   const s=snap(),itens=C.map(itemVenda);
-  const cl=V.cli&&cliById(V.cli),tot=itens.reduce((a,i)=>a+i.q*i.preco,0),v={id:nid(),dia:hoje(),hora:hora(),...fazPag(p,tot),cli:cl?cl.id:0,cliNome:cl?cl.nome:'',itens,vend:vendAtual(),quem:quemTag()};db.vendas.push(v);C=[];VEND='';save();go('inicio');toast(v.parc.length?`Venda de ${brl(tot)} em ${v.parc.length}x na nota promissória. As parcelas estão no Caixa.`:`Venda de ${brl(tot)} registrada.`,s)},
+  // reparte o desconto entre as peças (o preço da tabela fica guardado em "tab")
+  if(dsc>0){let falta=dsc;itens.forEach((i,k)=>{const lin=i.q*i.preco,parte=k===itens.length-1?falta:Math.round(dsc*lin/t0*100)/100;const nov=Math.round((i.preco-parte/i.q)*100)/100;falta=Math.round((falta-(i.preco-nov)*i.q)*100)/100;if(i.tab==null)i.tab=i.preco;i.preco=Math.max(0,nov)});
+   const ult=itens.find(i=>i.q===1)||itens[itens.length-1];if(Math.abs(falta)>=0.005&&ult.q===1)ult.preco=Math.round((ult.preco-falta)*100)/100}
+  const cl=V.cli&&cliById(V.cli),tot=itens.reduce((a,i)=>a+i.q*i.preco,0),v={id:nid(),dia:hoje(),hora:hora(),...fazPag(p,tot),cli:cl?cl.id:0,cliNome:cl?cl.nome:'',itens,vend:vendAtual(),quem:quemTag(),...(dsc>0?{desc:dsc}:{})};db.vendas.push(v);C=[];VEND='';DS.v='';DS.pct=false;save();go('inicio');toast(v.parc.length?`Venda de ${brl(tot)} em ${v.parc.length}x na nota promissória. As parcelas estão no Caixa.`:`Venda de ${brl(tot)} registrada.`,s)},
  verVenda:(b,id)=>{const v=db.vendas.find(x=>x.id===id);if(!v)return;R=null;
   dlg.innerHTML=`<div class=box role=dialog aria-modal=true><h2>Venda ${v.dia===hoje()?'de hoje':'de '+esc(fmtDia(v.dia))} às ${esc(v.hora)}</h2><ul class=items>${v.itens.map(i=>`<li><span class=sw style="background:${esc(corBg(i.cor))}"></span><span class=it><b>${i.q}× ${esc(i.nome)}</b><small>${esc(i.cor)} · ${esc(i.tam)}${i.tab!=null?` · preço da tabela ${brl(i.tab)}`:''}</small></span><span class=pr>${brl(i.q*i.preco)}</span></li>`).join('')}</ul>${v.cliNome?`<p>Cliente: <b>${esc(v.cliNome)}</b></p>`:''}${v.vend?`<p>Vendido por <b>${esc(v.vend)}</b></p>`:''}<div class=total><span>${esc(pagTxt(v))}</span><b>${brl(totalV(v))}</b></div><div class=acts><button class="btn main" id=dNo>Fechar</button><button class="btn ghost" id=dOk>Estornar esta venda</button></div></div>`;
   dlg.hidden=false;$('#dNo').onclick=()=>dlg.hidden=true;$('#dNo').focus();
