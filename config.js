@@ -11,5 +11,5 @@ window.LOJA_CFG = {
   // true = modo apresentação: entra só com o nome, sem senha.
   // Use só com dados de teste. Para usar de verdade, troque para false
   // e rode a parte "FECHAR" do arquivo supabase-apresentacao.sql.
-  semSenha: true
+  semSenha: false
 };
